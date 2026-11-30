@@ -1,86 +1,91 @@
-# 2 - Estoque e Vendas
+# Estoque e Vendas
 
-Sistema de gestao de estoque e vendas com agentes de IA, previsao de demanda, reabastecimento e relatorios.
+[![Python](https://img.shields.io/badge/Python-3.12+-blue?logo=python)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi)](https://fastapi.tiangolo.com/)
+[![Tests](https://img.shields.io/badge/tests-4%20passing-brightgreen)](#testes)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-online-blue)](https://millerrn01.github.io/estoque-vendas/)
 
-## Objetivo de aprendizagem
-Construir um sistema profissional de estoque e vendas em Python, integrando agentes de IA (multi-agent), previsao de demanda, regras de reabastecimento e dashboard.
+Sistema profissional de **gestão de estoque e vendas** em Python, com API REST, persistência em SQLite, previsão de demanda, alertas de estoque baixo e frontend web.
 
-## Stack principal
-- Python 3.12+
-- FastAPI (API REST)
-- SQLAlchemy + SQLite/MySQL (persistencia)
-- Pydantic (validacao)
-- Pandas / NumPy (dados)
-- Scikit-learn / Prophet (previsao de demanda)
-- Streamlit (dashboard operacional)
-- Uvicorn (servidor ASGI)
-- Ollama (LLM local para agentes)
-- Pytest + Playwright (testes)
+## Funcionalidades
+- CRUD de produtos com SKU, categoria, preço, custo, estoque e mínimo
+- Movimentação de estoque (entrada/saída/ajuste) com histórico
+- Registro de vendas com baixa automática de estoque
+- Alertas de estoque baixo
+- Previsão de demanda por produto (média móvel)
+- Resumo de vendas e valor de estoque
+- Frontend responsivo (Tailwind) publicado no GitHub Pages
+- API key opcional e CORS configurável
 
-## Agentes e MCPs recomendados (open source)
-- EsraaKamel11/Multi-Agent-Sales-Inventory-System (smolagents: orchestrator, inventory, quoting, sales, advisor)
-- Jagannath-K/agentic-inventory-management (Streamlit + multi-agente)
-- ShreyasThakur11/walmart-agentic-ai (pipeline deterministico + chatbot)
-- Adam-Zeidan-git/0x-agent (AutoClose: leitura PDF/CSV/Excel, ferramentas de estoque)
-- TawfiqMohammed/Superstore-AI-Agent (forecast + reorder)
-- mcp-pandas (analise de vendas/estoque)
-- skills: python-testing-patterns, async-python-patterns, api-and-interface-design
+## Stack
+FastAPI, SQLAlchemy, SQLite, Pydantic, Pandas, NumPy, Scikit-learn, Uvicorn, pytest
 
-## APIs e funcoes principais
-### API REST (FastAPI)
-- POST /produtos - cadastrar produto
-- GET /produtos - listar produtos
-- PUT /produtos/{id} - atualizar produto
-- DELETE /produtos/{id} - remover produto
-- POST /vendas - registrar venda (baixa estoque)
-- GET /vendas - listar vendas
-- GET /estoque/baixo - itens abaixo do minimo
-- GET /previsao/{produto_id} - previsao de demanda
-- POST /reabastecimento/sugestao - sugestao de pedido
-- GET /relatorios/vendas - relatorio de vendas
-- GET /relatorios/estoque - relatorio de estoque
-
-### Agentes (funcoes)
-- InventoryAgent: monitorar estoque, atualizar quantidades, alertas
-- SalesAgent: processar vendas, calcular totais, aplicar descontos
-- ForecastAgent: prever demanda futura (media movel / ML)
-- ReorderAgent: decidir reabastecimento (EOQ, safety stock)
-- AdvisorAgent: recomendacoes de negocio
-
-### Banco de dados (modelos)
-- Produto (id, nome, sku, categoria, preco, custo, estoque_minimo)
-- Venda (id, data, cliente, total)
-- ItemVenda (venda_id, produto_id, quantidade, preco_unit)
-- MovimentacaoEstoque (id, produto_id, tipo, quantidade, data)
-- Fornecedor (id, nome, contato, prazo_entrega)
-
-## Estrutura de pastas
+## Arquitetura
+```
 src/
-  api/        # rotas FastAPI
+  api/        # rotas FastAPI (produtos, vendas)
   models/     # modelos SQLAlchemy
-  services/   # regras de negocio
-  agents/     # agentes de IA
-  mcp/        # servidores MCP locais
+  database.py # engine e sessão
+  agents/     # agentes de IA (extensível)
+  mcp/        # servidores MCP (extensível)
 tests/        # pytest
-docs/         # documentacao
-data/         # dados de exemplo (CSV)
-config/       # configuracoes
-scripts/      # scripts auxiliares
+docs/         # frontend (GitHub Pages)
+data/         # datasets reais
+```
 
 ## Como iniciar
-1. Criar venv: python -m venv .venv
-2. Ativar: .venv\Scripts\activate
-3. Instalar: pip install -r requirements.txt
-4. Rodar API: uvicorn src.api.main:app --reload
-5. Rodar dashboard: streamlit run src/dashboard.py
-path: E:\Projetos\2 - Estoque e Vendas\README.md
-## Seguranca
-- Segredos via variaveis de ambiente (.env, nunca commitado).
-- CORS configuravel via CORS_ORIGINS.
-- API key opcional via header X-API-Key (API_KEY).
-- Validacao de entrada com Pydantic.
-- .gitignore exclui .env, venv, referencias e bancos locais.
+```powershell
+cd "E:\Projetos\2 - Estoque e Vendas"
+python iniciar.py
+```
+Ou manualmente:
+```powershell
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn src.api.main:app --port 8001 --reload
+```
+
+## Endpoints principais
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | /health | Status |
+| GET | /produtos/ | Listar produtos |
+| POST | /produtos/ | Criar produto |
+| GET | /produtos/{id} | Obter produto |
+| PUT | /produtos/{id} | Atualizar produto |
+| DELETE | /produtos/{id} | Remover produto |
+| POST | /produtos/{id}/movimentar | Movimentar estoque |
+| GET | /produtos/estoque/baixo | Estoque baixo |
+| GET | /vendas/ | Listar vendas |
+| POST | /vendas/ | Registrar venda |
+| GET | /vendas/previsao/{id} | Previsão de demanda |
+| GET | /vendas/relatorio/resumo | Resumo de vendas |
+
+## Testes
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+Resultado: 4 testes passando.
+
+## Dados reais
+- `data/grocery_inventory_sales.csv` (dataset de inventário e vendas de supermercado)
+
+## Agentes e MCPs recomendados
+Multi-Agent Sales/Inventory (smolagents), agentic-inventory-management, walmart-agentic-ai, 0x-agent (AutoClose), mcp-pandas
+
+## Segurança
+- Segredos via `.env` (nunca commitado)
+- CORS configurável via `CORS_ORIGINS`
+- API key opcional via header `X-API-Key`
+- Validação com Pydantic
+- `.gitignore` exclui venv, referências e bancos locais
 
 ## Links
-- Repositorio: https://github.com/MillerRN01/estoque-vendas
+- Repositório: https://github.com/MillerRN01/estoque-vendas
 - GitHub Pages: https://millerrn01.github.io/estoque-vendas/
+
+## Licença
+MIT
+path: E:\Projetos\2 - Estoque e Vendas\README.md
