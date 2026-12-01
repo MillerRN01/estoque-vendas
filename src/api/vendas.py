@@ -95,6 +95,18 @@ def previsao(produto_id: int, dias: int = 30, db: Session = Depends(get_db)):
         "estoque_atual": prod.estoque,
         "sugestao_reposicao": max(0, round(prev - prod.estoque)),
     }
+@router.get("/relatorio/vendas-por-mes")
+def vendas_por_mes(db: Session = Depends(get_db)):
+    from collections import defaultdict
+    vendas = db.query(Venda).all()
+    agg = defaultdict(float)
+    for v in vendas:
+        key = v.data.strftime("%Y-%m") if v.data else "sem-data"
+        agg[key] += v.total
+    return [{"mes": k, "total": round(val, 2)} for k, val in sorted(agg.items())]
+
+
+@router.get("/relatorio/resumo")
 def resumo(db: Session = Depends(get_db)):
     vendas = db.query(Venda).all()
     total_vendas = sum(v.total for v in vendas)
