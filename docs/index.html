@@ -7,7 +7,6 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
 <body class="bg-gray-900 text-gray-100 min-h-screen">
   <nav class="bg-gray-800 border-b border-gray-700 px-6 py-4 flex items-center justify-between">
@@ -19,7 +18,6 @@
   </nav>
 
   <main class="p-6 space-y-6">
-    <!-- KPIs -->
     <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
       <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
         <p class="text-gray-400 text-sm">Produtos</p>
@@ -39,7 +37,6 @@
       </div>
     </section>
 
-    <!-- Formulario + Tabela -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
         <h2 class="text-lg font-semibold mb-4 text-blue-400">Novo Produto</h2>
@@ -78,7 +75,6 @@
       </div>
     </section>
 
-    <!-- Grafico + Alertas -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
         <h2 class="text-lg font-semibold mb-4 text-blue-400">Estoque por Categoria</h2>
@@ -89,6 +85,7 @@
         <canvas id="chartVendas" height="200"></canvas>
       </div>
     </section>
+
     <section class="bg-gray-800 rounded-xl p-5 border border-gray-700">
       <h2 class="text-lg font-semibold mb-4 text-blue-400">Alertas de Estoque Baixo</h2>
       <div id="alertas" class="space-y-2 max-h-64 overflow-auto"></div>
@@ -97,14 +94,19 @@
       <h2 class="text-lg font-semibold mb-4 text-blue-400">Resumo de Vendas</h2>
       <pre id="resumo" class="bg-gray-900 p-3 rounded text-xs overflow-auto max-h-64"></pre>
     </section>
+  </main>
 
   <script>
-    let produtosCache = [];
+    let embeddedData = null;
+    let apiAvailable = false;
+    async function checkApi(){ try { await fetch(base()+"/health"); apiAvailable=true; } catch(e){ apiAvailable=false; } }
+    async function loadEmbedded(){ try { const r=await fetch("data.json"); embeddedData=await r.json(); } catch(e){ embeddedData=null; } }
     function base(){ return document.getElementById("apiUrl").value.replace(/\/$/,""); }
     function headers(){ const h={"Content-Type":"application/json"}; const k=document.getElementById("apiKey").value; if(k) h["X-API-Key"]=k; return h; }
     async function api(path, opts={}){ const r=await fetch(base()+path, {headers:headers(), ...opts}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
-
+    let produtosCache = [];
     async function criarProduto(){
+      if(!apiAvailable){ alert("API offline - inicie o backend local"); return; }
       const body={
         nome: document.getElementById("pNome").value,
         sku: document.getElementById("pSku").value,
@@ -117,14 +119,37 @@
       try { await api("/produtos/", {method:"POST", body:JSON.stringify(body)}); listarProdutos(); } catch(e){ alert(e.message); }
     }
     async function listarProdutos(){
-      const data = await api("/produtos/");
-      produtosCache = data;
-      renderProdutos(data);
-      drawChart(data);
+      if(apiAvailable){
+        try {
+          const data = await api("/produtos/");
+          produtosCache = data;
+          renderProdutos(data);
+          updateKPIs(data);
+          drawChart(data);
+          carregarResumo();
+          return;
+        } catch(e){}
+      }
+      if(embeddedData){
+        produtosCache = embeddedData;
+        renderProdutos(embeddedData);
+        updateKPIs(embeddedData);
+        drawChart(embeddedData);
+        document.getElementById("resumo").textContent = "Dados de exemplo (offline). Inicie a API para dados reais.";
+      }
+    }
+    function updateKPIs(data){
       document.getElementById("kpiProdutos").textContent = data.length;
       const baixo = data.filter(p=>p.estoque<=p.estoque_minimo);
       document.getElementById("kpiBaixo").textContent = baixo.length;
       document.getElementById("alertas").innerHTML = baixo.length ? baixo.map(p=>`<div class="bg-red-900/40 border border-red-700 rounded p-2 text-sm"><b>${p.nome}</b> - estoque ${p.estoque} (min ${p.estoque_minimo})</div>`).join("") : "<p class='text-gray-400 text-sm'>Nenhum alerta</p>";
+    }
+    function filtrar(){
+      const q = document.getElementById("filtro").value.toLowerCase();
+      renderProdutos(produtosCache.filter(p=> (p.nome+p.sku+p.categoria).toLowerCase().includes(q)));
+    }
+    function renderProdutos(data){
+      document.getElementById("prodBody").innerHTML = data.map(p=>`<tr class="border-b border-gray-700 hover:bg-gray-700/50"><td class="px-3 py-2">${p.id}</td><td class="px-3 py-2">${p.nome}</td><td class="px-3 py-2">${p.sku}</td><td class="px-3 py-2">${p.categoria}</td><td class="px-3 py-2 text-right">${p.preco.toFixed(2)}</td><td class="px-3 py-2 text-right ${p.estoque<=p.estoque_minimo?'text-red-400 font-bold':''}">${p.estoque}</td><td class="px-3 py-2 text-right">${p.estoque_minimo}</td></tr>`).join("");
     }
     function drawChart(data){
       const cats={};
@@ -135,13 +160,8 @@
       if(window._chart) window._chart.destroy();
       window._chart=new Chart(ctx,{type:"bar",data:{labels,datasets:[{label:"Estoque",data:values,backgroundColor:"#3b82f6"}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
     }
-      const q = document.getElementById("filtro").value.toLowerCase();
-      renderProdutos(produtosCache.filter(p=> (p.nome+p.sku+p.categoria).toLowerCase().includes(q)));
-    }
-    function renderProdutos(data){
-      document.getElementById("prodBody").innerHTML = data.map(p=>`<tr class="border-b border-gray-700 hover:bg-gray-700/50"><td class="px-3 py-2">${p.id}</td><td class="px-3 py-2">${p.nome}</td><td class="px-3 py-2">${p.sku}</td><td class="px-3 py-2">${p.categoria}</td><td class="px-3 py-2 text-right">${p.preco.toFixed(2)}</td><td class="px-3 py-2 text-right ${p.estoque<=p.estoque_minimo?'text-red-400 font-bold':''}">${p.estoque}</td><td class="px-3 py-2 text-right">${p.estoque_minimo}</td></tr>`).join("");
-    }
     async function carregarResumo(){
+      if(!apiAvailable){ return; }
       try {
         const d = await api("/vendas/relatorio/resumo");
         document.getElementById("kpiVendas").textContent = "R$ "+d.total_vendas.toFixed(2);
@@ -156,7 +176,7 @@
       if(window._v) window._v.destroy();
       window._v=new Chart(ctx,{type:"line",data:{labels:data.map(d=>d.mes),datasets:[{label:"Vendas",data:data.map(d=>d.total),borderColor:"#22c55e",backgroundColor:"rgba(34,197,94,.2)",fill:true}]},options:{plugins:{legend:{labels:{color:"#9ca3af"}}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
     }
-    listarProdutos(); carregarResumo();
+    (async()=>{ await checkApi(); await loadEmbedded(); listarProdutos(); })();
   </script>
 </body>
 </html>
