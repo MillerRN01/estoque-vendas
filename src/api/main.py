@@ -57,6 +57,14 @@ app.include_router(auth_router)
 app.include_router(produtos_router)
 app.include_router(vendas_router)
 
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+
+# montar arquivos estaticos (imagens)
+img_dir = Path(__file__).resolve().parents[2] / "data" / "images"
+img_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/data/images", StaticFiles(directory=str(img_dir)), name="images")
+
 
 def seed_data():
     db = SessionLocal()

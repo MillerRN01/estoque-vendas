@@ -112,7 +112,7 @@
   <script>
     let embeddedData = null;
     let apiAvailable = false;
-    async function checkApi(){ try { await fetch(base()+"/health"); apiAvailable=true; } catch(e){ apiAvailable=false; } }
+    async function checkApi(){ try { const c=new AbortController(); setTimeout(()=>c.abort(),2000); await fetch(base()+"/health",{signal:c.signal}); apiAvailable=true; } catch(e){ apiAvailable=false; } }
     async function loadEmbedded(){ try { const r=await fetch("data.json"); embeddedData=await r.json(); } catch(e){ embeddedData=null; } }
     function base(){ return document.getElementById("apiUrl").value.replace(/\/$/,""); }
     function headers(){ const h={"Content-Type":"application/json"}; const k=document.getElementById("apiKey").value; if(k) h["X-API-Key"]=k; return h; }
@@ -177,6 +177,7 @@
       document.getElementById("modal").classList.add("hidden");
       document.getElementById("modal").classList.remove("flex");
     }
+    function filtrar(){
       const q = document.getElementById("filtro").value.toLowerCase();
       renderProdutos(produtosCache.filter(p=> (p.nome+p.sku+p.categoria).toLowerCase().includes(q)));
     }
