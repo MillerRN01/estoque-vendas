@@ -81,12 +81,12 @@
     <!-- Grafico + Alertas -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-blue-400">Alertas de Estoque Baixo</h2>
-        <div id="alertas" class="space-y-2 max-h-64 overflow-auto"></div>
+        <h2 class="text-lg font-semibold mb-4 text-blue-400">Estoque por Categoria</h2>
+        <canvas id="chartCat" height="200"></canvas>
       </div>
       <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-blue-400">Resumo de Vendas</h2>
-        <pre id="resumo" class="bg-gray-900 p-3 rounded text-xs overflow-auto max-h-64"></pre>
+        <h2 class="text-lg font-semibold mb-4 text-blue-400">Alertas de Estoque Baixo</h2>
+        <div id="alertas" class="space-y-2 max-h-64 overflow-auto"></div>
       </div>
     </section>
   </main>
@@ -113,12 +113,21 @@
       const data = await api("/produtos/");
       produtosCache = data;
       renderProdutos(data);
+      drawChart(data);
       document.getElementById("kpiProdutos").textContent = data.length;
       const baixo = data.filter(p=>p.estoque<=p.estoque_minimo);
       document.getElementById("kpiBaixo").textContent = baixo.length;
       document.getElementById("alertas").innerHTML = baixo.length ? baixo.map(p=>`<div class="bg-red-900/40 border border-red-700 rounded p-2 text-sm"><b>${p.nome}</b> - estoque ${p.estoque} (min ${p.estoque_minimo})</div>`).join("") : "<p class='text-gray-400 text-sm'>Nenhum alerta</p>";
     }
-    function filtrar(){
+    function drawChart(data){
+      const cats={};
+      data.forEach(p=>{ cats[p.categoria]=(cats[p.categoria]||0)+p.estoque; });
+      const labels=Object.keys(cats);
+      const values=Object.values(cats);
+      const ctx=document.getElementById("chartCat");
+      if(window._chart) window._chart.destroy();
+      window._chart=new Chart(ctx,{type:"bar",data:{labels,datasets:[{label:"Estoque",data:values,backgroundColor:"#3b82f6"}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
+    }
       const q = document.getElementById("filtro").value.toLowerCase();
       renderProdutos(produtosCache.filter(p=> (p.nome+p.sku+p.categoria).toLowerCase().includes(q)));
     }

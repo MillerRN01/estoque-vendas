@@ -89,3 +89,9 @@ Multi-Agent Sales/Inventory (smolagents), agentic-inventory-management, walmart-
 ## Licença
 MIT
 path: E:\Projetos\2 - Estoque e Vendas\README.md
+## Deploy (Docker)
+`ash
+docker build -t app .
+docker run -p 8000:8000 app
+`
+Para GitHub Pages, o frontend esta em docs/ e consome a API via URL configuravel no topo da pagina.
