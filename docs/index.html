@@ -106,6 +106,10 @@
         </div>
         <img id="modalImg" src="" class="w-full h-48 object-cover rounded mb-4">
         <div id="modalBody" class="space-y-2 text-sm"></div>
+        <div class="mt-3 flex gap-2 items-center">
+          <input type="file" id="imgFile" class="text-xs">
+          <button onclick="uploadImagem()" class="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-xs">Enviar imagem</button>
+        </div>
       </div>
     </div>
 
@@ -157,9 +161,21 @@
       document.getElementById("kpiBaixo").textContent = baixo.length;
       document.getElementById("alertas").innerHTML = baixo.length ? baixo.map(p=>`<div class="bg-red-900/40 border border-red-700 rounded p-2 text-sm"><b>${p.nome}</b> - estoque ${p.estoque} (min ${p.estoque_minimo})</div>`).join("") : "<p class='text-gray-400 text-sm'>Nenhum alerta</p>";
     }
+    async function uploadImagem(){
+      if(!apiAvailable || !modalProductId) return;
+      const f=document.getElementById("imgFile").files[0];
+      if(!f) return;
+      const fd=new FormData(); fd.append("file",f);
+      try {
+        const d=await api("/produtos/"+modalProductId+"/imagem", {method:"POST", body:fd, headers:{}});
+        document.getElementById("modalImg").src = base()+d.imagem_url;
+      } catch(e){ alert(e.message); }
+    }
+    let modalProductId = null;
     function openModal(id){
       const p = produtosCache.find(x=>x.id===id);
       if(!p) return;
+      modalProductId = id;
       document.getElementById("modalTitle").textContent = p.nome;
       document.getElementById("modalImg").src = p.imagem_url || "https://via.placeholder.com/300x200";
       document.getElementById("modalBody").innerHTML = `
