@@ -85,6 +85,10 @@
         <canvas id="chartVendas" height="200"></canvas>
       </div>
     </section>
+    <section class="bg-gray-800 rounded-xl p-5 border border-gray-700">
+      <h2 class="text-lg font-semibold mb-4 text-blue-400">Top Produtos por Vendas</h2>
+      <canvas id="chartTop" height="200"></canvas>
+    </section>
 
     <section class="bg-gray-800 rounded-xl p-5 border border-gray-700">
       <h2 class="text-lg font-semibold mb-4 text-blue-400">Alertas de Estoque Baixo</h2>
@@ -169,7 +173,14 @@
         document.getElementById("resumo").textContent = JSON.stringify(d, null, 2);
         const vm = await api("/vendas/relatorio/vendas-por-mes");
         drawVendasChart(vm);
+        const tp = await api("/vendas/relatorio/top-produtos");
+        drawTopChart(tp);
       } catch(e){ document.getElementById("resumo").textContent = e.message; }
+    }
+    function drawTopChart(data){
+      const ctx=document.getElementById("chartTop");
+      if(window._t) window._t.destroy();
+      window._t=new Chart(ctx,{type:"bar",data:{labels:data.map(d=>d.nome),datasets:[{label:"Total",data:data.map(d=>d.total),backgroundColor:"#8b5cf6"}]},options:{indexAxis:"y",plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
     }
     function drawVendasChart(data){
       const ctx=document.getElementById("chartVendas");

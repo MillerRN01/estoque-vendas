@@ -106,7 +106,29 @@ def vendas_por_mes(db: Session = Depends(get_db)):
     return [{"mes": k, "total": round(val, 2)} for k, val in sorted(agg.items())]
 
 
-@router.get("/relatorio/resumo")
+@router.get("/relatorio/top-produtos")
+def top_produtos(limit: int = 5, db: Session = Depends(get_db)):
+    from collections import defaultdict
+    agg = defaultdict(lambda: {"nome": "", "qtd": 0, "total": 0.0})
+    for item in db.query(ItemVenda).all():
+        p = item.produto
+        nome = p.nome if p else f"Produto {item.produto_id}"
+        agg[item.produto_id]["nome"] = nome
+        agg[item.produto_id]["qtd"] += item.quantidade
+        agg[item.produto_id]["total"] += item.quantidade * item.preco_unit
+    result = sorted(agg.values(), key=lambda x: x["total"], reverse=True)[:limit]
+    return [{"nome": r["nome"], "quantidade": r["qtd"], "total": round(r["total"], 2)} for r in result]
+
+
+@router.get("/relatorio/por-categoria")
+def por_categoria(db: Session = Depends(get_db)):
+    from collections import defaultdict
+    agg = defaultdict(float)
+    for item in db.query(ItemVenda).all():
+        p = item.produto
+        cat = p.categoria if p else "sem-categoria"
+        agg[cat] += item.quantidade * item.preco_unit
+    return [{"categoria": k, "total": round(v, 2)} for k, v in sorted(agg.items(), key=lambda x: x[1], reverse=True)]
 def resumo(db: Session = Depends(get_db)):
     vendas = db.query(Venda).all()
     total_vendas = sum(v.total for v in vendas)
