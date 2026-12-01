@@ -14,6 +14,9 @@ class Produto(Base):
     custo = Column(Float, default=0.0)
     estoque = Column(Integer, default=0)
     estoque_minimo = Column(Integer, default=0)
+    validade = Column(String, default="")
+    embalagem_qtd = Column(Integer, default=1)
+    imagem_url = Column(String, default="")
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

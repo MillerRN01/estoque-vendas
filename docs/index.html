@@ -98,7 +98,16 @@
       <h2 class="text-lg font-semibold mb-4 text-blue-400">Resumo de Vendas</h2>
       <pre id="resumo" class="bg-gray-900 p-3 rounded text-xs overflow-auto max-h-64"></pre>
     </section>
-  </main>
+    <div id="modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+      <div class="bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 border border-gray-700">
+        <div class="flex justify-between items-center mb-4">
+          <h3 id="modalTitle" class="text-lg font-bold text-blue-400"></h3>
+          <button onclick="closeModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
+        </div>
+        <img id="modalImg" src="" class="w-full h-48 object-cover rounded mb-4">
+        <div id="modalBody" class="space-y-2 text-sm"></div>
+      </div>
+    </div>
 
   <script>
     let embeddedData = null;
@@ -148,12 +157,31 @@
       document.getElementById("kpiBaixo").textContent = baixo.length;
       document.getElementById("alertas").innerHTML = baixo.length ? baixo.map(p=>`<div class="bg-red-900/40 border border-red-700 rounded p-2 text-sm"><b>${p.nome}</b> - estoque ${p.estoque} (min ${p.estoque_minimo})</div>`).join("") : "<p class='text-gray-400 text-sm'>Nenhum alerta</p>";
     }
-    function filtrar(){
+    function openModal(id){
+      const p = produtosCache.find(x=>x.id===id);
+      if(!p) return;
+      document.getElementById("modalTitle").textContent = p.nome;
+      document.getElementById("modalImg").src = p.imagem_url || "https://via.placeholder.com/300x200";
+      document.getElementById("modalBody").innerHTML = `
+        <p><b>SKU:</b> ${p.sku}</p>
+        <p><b>Categoria:</b> ${p.categoria}</p>
+        <p><b>Preco:</b> R$ ${p.preco.toFixed(2)}</p>
+        <p><b>Estoque:</b> ${p.estoque} (min ${p.estoque_minimo})</p>
+        <p><b>Validade:</b> ${p.validade || "N/A"}</p>
+        <p><b>Qtd. por embalagem:</b> ${p.embalagem_qtd}</p>
+      `;
+      document.getElementById("modal").classList.remove("hidden");
+      document.getElementById("modal").classList.add("flex");
+    }
+    function closeModal(){
+      document.getElementById("modal").classList.add("hidden");
+      document.getElementById("modal").classList.remove("flex");
+    }
       const q = document.getElementById("filtro").value.toLowerCase();
       renderProdutos(produtosCache.filter(p=> (p.nome+p.sku+p.categoria).toLowerCase().includes(q)));
     }
     function renderProdutos(data){
-      document.getElementById("prodBody").innerHTML = data.map(p=>`<tr class="border-b border-gray-700 hover:bg-gray-700/50"><td class="px-3 py-2">${p.id}</td><td class="px-3 py-2">${p.nome}</td><td class="px-3 py-2">${p.sku}</td><td class="px-3 py-2">${p.categoria}</td><td class="px-3 py-2 text-right">${p.preco.toFixed(2)}</td><td class="px-3 py-2 text-right ${p.estoque<=p.estoque_minimo?'text-red-400 font-bold':''}">${p.estoque}</td><td class="px-3 py-2 text-right">${p.estoque_minimo}</td></tr>`).join("");
+      document.getElementById("prodBody").innerHTML = data.map(p=>`<tr class="border-b border-gray-700 hover:bg-gray-700/50"><td class="px-3 py-2">${p.id}</td><td class="px-3 py-2"><button onclick="openModal(${p.id})" class="text-blue-400 hover:underline">${p.nome}</button></td><td class="px-3 py-2">${p.sku}</td><td class="px-3 py-2">${p.categoria}</td><td class="px-3 py-2 text-right">${p.preco.toFixed(2)}</td><td class="px-3 py-2 text-right ${p.estoque<=p.estoque_minimo?'text-red-400 font-bold':''}">${p.estoque}</td><td class="px-3 py-2 text-right">${p.estoque_minimo}</td></tr>`).join("");
     }
     function drawChart(data){
       const cats={};

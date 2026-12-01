@@ -89,6 +89,9 @@ def seed_data():
                     custo=round(preco * 0.6, 2),
                     estoque=estoque,
                     estoque_minimo=minimo,
+                    validade=row.get("Expiration_Date", ""),
+                    embalagem_qtd=int(float(row.get("Reorder_Quantity", 1) or 1)),
+                    imagem_url=f"https://picsum.photos/seed/{row['Product_ID']}/300/200",
                 )
                 db.add(prod)
         db.commit()

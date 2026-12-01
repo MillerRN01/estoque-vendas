@@ -18,6 +18,9 @@ class ProdutoIn(BaseModel):
     custo: float = 0.0
     estoque: int = 0
     estoque_minimo: int = 0
+    validade: str = ""
+    embalagem_qtd: int = 1
+    imagem_url: str = ""
 
 
 class ProdutoOut(ProdutoIn):
