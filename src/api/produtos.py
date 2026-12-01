@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 import shutil
 from pathlib import Path
+import uuid
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 from datetime import datetime
 
@@ -13,16 +14,16 @@ router = APIRouter(prefix="/produtos", tags=["produtos"])
 
 
 class ProdutoIn(BaseModel):
-    nome: str
-    sku: str
-    categoria: str = ""
-    preco: float = 0.0
-    custo: float = 0.0
-    estoque: int = 0
-    estoque_minimo: int = 0
-    validade: str = ""
-    embalagem_qtd: int = 1
-    imagem_url: str = ""
+    nome: str = Field(min_length=1, max_length=120)
+    sku: str = Field(min_length=1, max_length=60)
+    categoria: str = Field(default="", max_length=80)
+    preco: float = Field(default=0.0, ge=0)
+    custo: float = Field(default=0.0, ge=0)
+    estoque: int = Field(default=0, ge=0)
+    estoque_minimo: int = Field(default=0, ge=0)
+    validade: str = Field(default="", max_length=30)
+    embalagem_qtd: int = Field(default=1, ge=1)
+    imagem_url: str = Field(default="", max_length=500)
 
 
 class ProdutoOut(ProdutoIn):
@@ -32,8 +33,8 @@ class ProdutoOut(ProdutoIn):
 
 class MovimentacaoIn(BaseModel):
     tipo: str  # entrada / saida / ajuste
-    quantidade: int
-    observacao: str = ""
+    quantidade: int = Field(gt=0)
+    observacao: str = Field(default="", max_length=300)
 
 
 @router.get("/", response_model=List[ProdutoOut])
@@ -116,16 +117,36 @@ async def upload_imagem(pid: int, file: UploadFile = File(...), db: Session = De
     obj = db.query(Produto).filter(Produto.id == pid).first()
     if not obj:
         raise HTTPException(404, "Produto nao encontrado")
+    allowed_types = {"image/jpeg", "image/png", "image/webp"}
+    allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
+    ext = Path(file.filename or "").suffix.lower()
+    if file.content_type not in allowed_types or ext not in allowed_extensions:
+        raise HTTPException(415, "Formato de imagem invalido")
+    file.file.seek(0, 2)
+    size = file.file.tell()
+    file.file.seek(0)
+    if size > 5 * 1024 * 1024:
+        raise HTTPException(413, "Imagem excede o limite de 5 MB")
+    header = file.file.read(12)
+    file.file.seek(0)
+    valid_signature = (
+        header.startswith(b"\xff\xd8\xff")
+        or header.startswith(b"\x89PNG\r\n\x1a\n")
+        or header.startswith(b"RIFF") and header[8:12] == b"WEBP"
+    )
+    if not valid_signature:
+        raise HTTPException(415, "Conteudo da imagem invalido")
     upload_dir = Path(__file__).resolve().parents[3] / "data" / "images"
     upload_dir.mkdir(parents=True, exist_ok=True)
-    ext = Path(file.filename).suffix
-    dest = upload_dir / f"produto_{pid}{ext}"
+    filename = f"produto_{pid}_{uuid.uuid4().hex}{ext}"
+    dest = upload_dir / filename
     with open(dest, "wb") as f:
         shutil.copyfileobj(file.file, f)
-    obj.imagem_url = f"/data/images/produto_{pid}{ext}"
+    obj.imagem_url = f"/data/images/{filename}"
     db.commit()
     db.refresh(obj)
     return {"imagem_url": obj.imagem_url}
+@router.get("/estoque/baixo", response_model=List[ProdutoOut])
 def estoque_baixo(db: Session = Depends(get_db)):
     items = db.query(Produto).all()
     return [p for p in items if p.estoque <= p.estoque_minimo]

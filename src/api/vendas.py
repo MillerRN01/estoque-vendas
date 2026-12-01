@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 from datetime import datetime
 
@@ -11,14 +11,14 @@ router = APIRouter(prefix="/vendas", tags=["vendas"])
 
 
 class ItemIn(BaseModel):
-    produto_id: int
-    quantidade: int
-    preco_unit: Optional[float] = None
+    produto_id: int = Field(gt=0)
+    quantidade: int = Field(gt=0)
+    preco_unit: Optional[float] = Field(default=None, ge=0)
 
 
 class VendaIn(BaseModel):
-    cliente: str = "anonimo"
-    itens: List[ItemIn]
+    cliente: str = Field(default="anonimo", max_length=120)
+    itens: List[ItemIn] = Field(min_length=1)
 
 
 class ItemOut(BaseModel):
@@ -60,7 +60,7 @@ def criar(v: VendaIn, db: Session = Depends(get_db)):
             raise HTTPException(404, f"Produto {it.produto_id} nao encontrado")
         if it.quantidade > prod.estoque:
             raise HTTPException(400, f"Estoque insuficiente para {prod.nome}")
-        preco = it.preco_unit if it.preco_unit is not None else prod.preco
+        preco = prod.preco
         item = ItemVenda(venda_id=venda.id, produto_id=prod.id, quantidade=it.quantidade, preco_unit=preco)
         db.add(item)
         prod.estoque -= it.quantidade
@@ -129,6 +129,7 @@ def por_categoria(db: Session = Depends(get_db)):
         cat = p.categoria if p else "sem-categoria"
         agg[cat] += item.quantidade * item.preco_unit
     return [{"categoria": k, "total": round(v, 2)} for k, v in sorted(agg.items(), key=lambda x: x[1], reverse=True)]
+@router.get("/relatorio/resumo")
 def resumo(db: Session = Depends(get_db)):
     vendas = db.query(Venda).all()
     total_vendas = sum(v.total for v in vendas)

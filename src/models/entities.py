@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import datetime, timezone
 from src.database import Base
 
 
@@ -17,13 +17,13 @@ class Produto(Base):
     validade = Column(String, default="")
     embalagem_qtd = Column(Integer, default=1)
     imagem_url = Column(String, default="")
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class Venda(Base):
     __tablename__ = "vendas"
     id = Column(Integer, primary_key=True, index=True)
-    data = Column(DateTime, default=datetime.utcnow)
+    data = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     cliente = Column(String, default="anonimo")
     total = Column(Float, default=0.0)
     itens = relationship("ItemVenda", back_populates="venda", cascade="all, delete-orphan")
@@ -46,5 +46,5 @@ class MovimentacaoEstoque(Base):
     produto_id = Column(Integer, ForeignKey("produtos.id"))
     tipo = Column(String)  # entrada / saida / ajuste
     quantidade = Column(Integer, default=0)
-    data = Column(DateTime, default=datetime.utcnow)
+    data = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     observacao = Column(String, default="")

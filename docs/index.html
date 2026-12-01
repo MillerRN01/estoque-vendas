@@ -1,142 +1,307 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Estoque e Vendas - Portfolio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="theme-color" content="#173f35">
+  <title>Estoque &amp; Vendas</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --ink: #1e2925;
+      --muted: #6d7974;
+      --paper: #f4f2ea;
+      --surface: #fffef9;
+      --line: #dedfd6;
+      --forest: #173f35;
+      --sage: #77988b;
+      --clay: #a85f49;
+      --gold: #c19a4b;
+      --danger: #b44d43;
+      --shadow: 0 10px 30px rgba(23, 63, 53, .07);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    button, input { font: inherit; }
+    .shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--forest);
+      color: #f8faf7;
+      padding: 26px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 750; letter-spacing: -.02em; font-size: 18px; }
+    .brand-mark { width: 38px; height: 38px; border: 1px solid rgba(255,255,255,.25); display: grid; place-items: center; border-radius: 11px; background: rgba(255,255,255,.08); }
+    .nav { margin-top: 34px; display: grid; gap: 6px; }
+    .nav a { color: #dbe6df; text-decoration: none; padding: 11px 12px; border-radius: 8px; font-size: 14px; display: flex; gap: 10px; align-items: center; }
+    .nav a.active, .nav a:hover { background: rgba(255,255,255,.11); color: white; }
+    .nav i { width: 18px; text-align: center; }
+    .sidebar-foot { margin-top: auto; font-size: 12px; color: #bcd0c7; border-top: 1px solid rgba(255,255,255,.13); padding-top: 16px; }
+    .workspace { min-width: 0; padding: 22px 28px 40px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .eyebrow { color: var(--sage); font-size: 12px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+    h1, h2, h3 { margin: 0; }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(26px, 3vw, 38px); line-height: 1.05; letter-spacing: -.035em; }
+    .connection { display: flex; gap: 8px; align-items: center; }
+    .connection input { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; height: 38px; padding: 0 10px; outline: none; }
+    .connection input:focus { border-color: var(--sage); box-shadow: 0 0 0 3px rgba(119,152,139,.14); }
+    #apiUrl { width: 190px; }
+    #apiKey { width: 112px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 4px rgba(180,77,67,.10); }
+    .status-dot.online { background: var(--sage); box-shadow: 0 0 0 4px rgba(119,152,139,.14); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+    .kpi-label { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .kpi-value { margin-top: 8px; font-family: Georgia, "Times New Roman", serif; font-size: 30px; color: var(--forest); }
+    .kpi.alert .kpi-value { color: var(--clay); }
+    .grid-main { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    .card-head { min-height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .card-head h2 { font-size: 15px; letter-spacing: -.01em; }
+    .card-body { padding: 16px; }
+    .form-stack { display: grid; gap: 9px; }
+    .form-stack input { width: 100%; height: 40px; border: 1px solid var(--line); background: #fbfaf5; border-radius: 7px; padding: 0 11px; color: var(--ink); outline: none; }
+    .form-stack input:focus { border-color: var(--sage); background: white; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .primary { height: 40px; border: 0; border-radius: 7px; background: var(--forest); color: white; font-weight: 750; cursor: pointer; }
+    .primary:hover { background: #205849; }
+    .table-tools { display: flex; gap: 8px; }
+    .table-tools input { height: 34px; width: 180px; border: 1px solid var(--line); border-radius: 7px; padding: 0 10px; background: #fbfaf5; }
+    .icon-button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 7px; background: #fbfaf5; color: var(--muted); cursor: pointer; }
+    .table-wrap { overflow: auto; max-height: 374px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { position: sticky; top: 0; z-index: 1; background: #f1f1e8; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+    th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #ecece4; }
+    th:not(:first-child):not(:nth-child(2)):not(:nth-child(3)), td:not(:first-child):not(:nth-child(2)):not(:nth-child(3)) { text-align: right; }
+    tbody tr:hover { background: #fafaf5; }
+    .name-button { border: 0; background: none; padding: 0; color: var(--forest); font-weight: 750; cursor: pointer; }
+    .low-stock { color: var(--danger); font-weight: 800; }
+    .analytics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .chart-card { min-height: 300px; }
+    .chart-card.full { grid-column: 1 / -1; }
+    canvas { max-height: 230px; }
+    .lower { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .alert-list { max-height: 180px; overflow: auto; display: grid; gap: 7px; }
+    .alert-item { display: flex; justify-content: space-between; gap: 12px; border-left: 3px solid var(--clay); background: #f8f2ed; padding: 9px 10px; border-radius: 6px; font-size: 13px; }
+    .empty { color: var(--muted); font-size: 13px; }
+    pre { margin: 0; max-height: 180px; overflow: auto; border-radius: 7px; background: #f2f3ec; padding: 12px; font-size: 12px; color: #405048; }
+    .modal { position: fixed; inset: 0; z-index: 20; background: rgba(23,31,27,.55); display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal.open { display: flex; }
+    .modal-panel { width: min(460px, 100%); background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(18,34,28,.24); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .modal-head h3 { font-family: Georgia, "Times New Roman", serif; }
+    .close { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 20px; }
+    .modal-image { width: 100%; height: 220px; object-fit: cover; background: #e9e9df; }
+    .modal-body { padding: 16px; }
+    .details { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; font-size: 13px; }
+    .details p { margin: 0; padding-bottom: 8px; border-bottom: 1px solid #ecece4; }
+    .upload { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+    .upload input { min-width: 0; flex: 1; font-size: 12px; }
+    .upload button { height: 34px; border: 0; border-radius: 7px; background: var(--forest); color: white; padding: 0 10px; cursor: pointer; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 980px) {
+      .shell { grid-template-columns: 74px minmax(0, 1fr); }
+      .sidebar { padding: 18px 10px; align-items: center; }
+      .brand span, .nav span, .sidebar-foot { display: none; }
+      .nav a { width: 44px; justify-content: center; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .grid-main { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .shell { display: block; }
+      .sidebar { position: static; height: auto; display: block; padding: 12px; }
+      .brand { justify-content: center; }
+      .nav { display: none; }
+      .workspace { padding: 16px 12px 30px; }
+      .topbar { align-items: flex-start; }
+      .connection { width: 50%; justify-content: flex-end; }
+      #apiUrl, #apiKey { width: 100%; }
+      .kpis, .analytics, .lower { grid-template-columns: 1fr; }
+      .chart-card.full { grid-column: auto; }
+      .table-tools input { width: 120px; }
+    }
+  </style>
 </head>
-<body class="bg-gray-900 text-gray-100 min-h-screen">
-  <nav class="bg-gray-800 border-b border-gray-700 px-6 py-4 flex items-center justify-between">
-    <h1 class="text-xl font-bold text-blue-400"><i class="fa-solid fa-boxes-stacked mr-2"></i>Estoque & Vendas</h1>
-    <div class="flex gap-3 items-center">
-      <input id="apiUrl" value="http://localhost:8001" class="bg-gray-700 text-sm px-3 py-2 rounded w-64" placeholder="URL da API">
-      <input id="apiKey" placeholder="API Key" class="bg-gray-700 text-sm px-3 py-2 rounded w-32">
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark"><i class="fa-solid fa-cubes"></i></div><span>Estoque &amp; Vendas</span></div>
+      <nav class="nav" aria-label="Navegacao principal">
+        <a class="active" href="#"><i class="fa-solid fa-chart-pie"></i><span>Visão geral</span></a>
+        <a href="#produtos"><i class="fa-solid fa-box"></i><span>Produtos</span></a>
+        <a href="#alertas"><i class="fa-solid fa-bell"></i><span>Alertas</span></a>
+      </nav>
+      <div class="sidebar-foot">Sistema local<br>Dados protegidos por API</div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">Operação comercial</div>
+          <h1>Visão geral</h1>
+        </div>
+        <div class="connection" title="Configuracao da API">
+          <span id="statusDot" class="status-dot" aria-label="API desconectada"></span>
+          <label class="sr-only" for="apiUrl">URL da API</label>
+          <input id="apiUrl" value="http://localhost:8001" placeholder="URL da API" aria-label="URL da API">
+          <label class="sr-only" for="apiKey">API Key</label>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="API key" aria-label="API key">
+        </div>
+      </header>
+
+      <section class="kpis" aria-label="Indicadores principais">
+        <article class="kpi"><div class="kpi-label">Produtos cadastrados</div><div id="kpiProdutos" class="kpi-value">0</div></article>
+        <article class="kpi alert"><div class="kpi-label">Estoque baixo</div><div id="kpiBaixo" class="kpi-value">0</div></article>
+        <article class="kpi"><div class="kpi-label">Vendas totais</div><div id="kpiVendas" class="kpi-value">R$ 0</div></article>
+        <article class="kpi"><div class="kpi-label">Vendas registradas</div><div id="kpiQtdVendas" class="kpi-value">0</div></article>
+      </section>
+
+      <section class="grid-main">
+        <article class="card">
+          <div class="card-head"><h2>Novo produto</h2></div>
+          <div class="card-body">
+            <div class="form-stack">
+              <input id="pNome" placeholder="Nome do produto" aria-label="Nome do produto">
+              <input id="pSku" placeholder="SKU" aria-label="SKU">
+              <input id="pCategoria" placeholder="Categoria" aria-label="Categoria">
+              <div class="form-row">
+                <input id="pPreco" type="number" min="0" step="0.01" placeholder="Preço" aria-label="Preço">
+                <input id="pCusto" type="number" min="0" step="0.01" placeholder="Custo" aria-label="Custo">
+              </div>
+              <div class="form-row">
+                <input id="pEstoque" type="number" min="0" placeholder="Estoque" aria-label="Estoque">
+                <input id="pMin" type="number" min="0" placeholder="Estoque mín." aria-label="Estoque mínimo">
+              </div>
+              <button class="primary" type="button" onclick="criarProduto()">Adicionar produto</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" id="produtos">
+          <div class="card-head">
+            <h2>Catalogo de produtos</h2>
+            <div class="table-tools">
+              <label class="sr-only" for="filtro">Buscar produtos</label>
+              <input id="filtro" placeholder="Buscar..." oninput="filtrar()" aria-label="Buscar produtos">
+              <button class="icon-button" type="button" onclick="listarProdutos()" title="Atualizar"><i class="fa-solid fa-rotate"></i></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Nome</th><th>SKU</th><th>Categoria</th><th>Preço</th><th>Estoque</th><th>Mínimo</th></tr></thead>
+              <tbody id="prodBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="analytics">
+        <article class="card chart-card">
+          <div class="card-head"><h2>Estoque por categoria</h2></div>
+          <div class="card-body"><canvas id="chartCat"></canvas></div>
+        </article>
+        <article class="card chart-card">
+          <div class="card-head"><h2>Vendas por mês</h2></div>
+          <div class="card-body"><canvas id="chartVendas"></canvas></div>
+        </article>
+        <article class="card chart-card full">
+          <div class="card-head"><h2>Produtos mais relevantes em vendas</h2></div>
+          <div class="card-body"><canvas id="chartTop"></canvas></div>
+        </article>
+      </section>
+
+      <section class="lower">
+        <article class="card" id="alertas">
+          <div class="card-head"><h2>Alertas de reposição</h2></div>
+          <div class="card-body"><div id="alertasList" class="alert-list"></div></div>
+        </article>
+        <article class="card">
+          <div class="card-head"><h2>Resumo operacional</h2></div>
+          <div class="card-body"><pre id="resumo">Aguardando dados da API.</pre></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel">
+      <div class="modal-head"><h3 id="modalTitle"></h3><button class="close" type="button" onclick="closeModal()" aria-label="Fechar">&times;</button></div>
+      <img id="modalImg" class="modal-image" alt="">
+      <div class="modal-body">
+        <div id="modalBody" class="details"></div>
+        <div class="upload">
+          <label class="sr-only" for="imgFile">Selecionar imagem</label>
+          <input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp">
+          <button type="button" onclick="uploadImagem()">Enviar imagem</button>
+        </div>
+      </div>
     </div>
-  </nav>
-
-  <main class="p-6 space-y-6">
-    <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <p class="text-gray-400 text-sm">Produtos</p>
-        <p id="kpiProdutos" class="text-3xl font-bold text-blue-400">0</p>
-      </div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <p class="text-gray-400 text-sm">Estoque baixo</p>
-        <p id="kpiBaixo" class="text-3xl font-bold text-red-400">0</p>
-      </div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <p class="text-gray-400 text-sm">Vendas totais</p>
-        <p id="kpiVendas" class="text-3xl font-bold text-green-400">R$ 0</p>
-      </div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <p class="text-gray-400 text-sm">Qtd. vendas</p>
-        <p id="kpiQtdVendas" class="text-3xl font-bold text-purple-400">0</p>
-      </div>
-    </section>
-
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-blue-400">Novo Produto</h2>
-        <div class="space-y-3">
-          <input id="pNome" placeholder="Nome" class="w-full bg-gray-700 px-3 py-2 rounded">
-          <input id="pSku" placeholder="SKU" class="w-full bg-gray-700 px-3 py-2 rounded">
-          <input id="pCategoria" placeholder="Categoria" class="w-full bg-gray-700 px-3 py-2 rounded">
-          <div class="grid grid-cols-2 gap-2">
-            <input id="pPreco" type="number" step="0.01" placeholder="Preco" class="bg-gray-700 px-3 py-2 rounded">
-            <input id="pCusto" type="number" step="0.01" placeholder="Custo" class="bg-gray-700 px-3 py-2 rounded">
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="pEstoque" type="number" placeholder="Estoque" class="bg-gray-700 px-3 py-2 rounded">
-            <input id="pMin" type="number" placeholder="Estoque min." class="bg-gray-700 px-3 py-2 rounded">
-          </div>
-          <button onclick="criarProduto()" class="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded font-semibold">Criar Produto</button>
-        </div>
-      </div>
-
-      <div class="lg:col-span-2 bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-semibold text-blue-400">Produtos</h2>
-          <div class="flex gap-2">
-            <input id="filtro" placeholder="Buscar..." oninput="filtrar()" class="bg-gray-700 px-3 py-2 rounded text-sm">
-            <button onclick="listarProdutos()" class="bg-gray-700 hover:bg-gray-600 px-3 py-2 rounded text-sm"><i class="fa-solid fa-rotate"></i></button>
-          </div>
-        </div>
-        <div class="overflow-x-auto max-h-96">
-          <table class="w-full text-sm">
-            <thead class="bg-gray-700 sticky top-0">
-              <tr><th class="px-3 py-2 text-left">ID</th><th class="px-3 py-2 text-left">Nome</th><th class="px-3 py-2 text-left">SKU</th><th class="px-3 py-2 text-left">Cat.</th><th class="px-3 py-2 text-right">Preco</th><th class="px-3 py-2 text-right">Estoque</th><th class="px-3 py-2 text-right">Min</th></tr>
-            </thead>
-            <tbody id="prodBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-blue-400">Estoque por Categoria</h2>
-        <canvas id="chartCat" height="200"></canvas>
-      </div>
-      <div class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-        <h2 class="text-lg font-semibold mb-4 text-blue-400">Vendas por Mes</h2>
-        <canvas id="chartVendas" height="200"></canvas>
-      </div>
-    </section>
-    <section class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-      <h2 class="text-lg font-semibold mb-4 text-blue-400">Top Produtos por Vendas</h2>
-      <canvas id="chartTop" height="200"></canvas>
-    </section>
-
-    <section class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-      <h2 class="text-lg font-semibold mb-4 text-blue-400">Alertas de Estoque Baixo</h2>
-      <div id="alertas" class="space-y-2 max-h-64 overflow-auto"></div>
-    </section>
-    <section class="bg-gray-800 rounded-xl p-5 border border-gray-700">
-      <h2 class="text-lg font-semibold mb-4 text-blue-400">Resumo de Vendas</h2>
-      <pre id="resumo" class="bg-gray-900 p-3 rounded text-xs overflow-auto max-h-64"></pre>
-    </section>
-    <div id="modal" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
-      <div class="bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 border border-gray-700">
-        <div class="flex justify-between items-center mb-4">
-          <h3 id="modalTitle" class="text-lg font-bold text-blue-400"></h3>
-          <button onclick="closeModal()" class="text-gray-400 hover:text-white text-xl">&times;</button>
-        </div>
-        <img id="modalImg" src="" class="w-full h-48 object-cover rounded mb-4">
-        <div id="modalBody" class="space-y-2 text-sm"></div>
-        <div class="mt-3 flex gap-2 items-center">
-          <input type="file" id="imgFile" class="text-xs">
-          <button onclick="uploadImagem()" class="bg-blue-600 hover:bg-blue-700 px-3 py-1 rounded text-xs">Enviar imagem</button>
-        </div>
-      </div>
-    </div>
+  </div>
 
   <script>
     let embeddedData = null;
     let apiAvailable = false;
-    async function checkApi(){ try { const c=new AbortController(); setTimeout(()=>c.abort(),2000); await fetch(base()+"/health",{signal:c.signal}); apiAvailable=true; } catch(e){ apiAvailable=false; } }
-    async function loadEmbedded(){ try { const r=await fetch("data.json"); embeddedData=await r.json(); } catch(e){ embeddedData=null; } }
-    function base(){ return document.getElementById("apiUrl").value.replace(/\/$/,""); }
-    function headers(){ const h={"Content-Type":"application/json"}; const k=document.getElementById("apiKey").value; if(k) h["X-API-Key"]=k; return h; }
-    async function api(path, opts={}){ const r=await fetch(base()+path, {headers:headers(), ...opts}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
     let produtosCache = [];
-    async function criarProduto(){
-      if(!apiAvailable){ alert("API offline - inicie o backend local"); return; }
-      const body={
+    let modalProductId = null;
+
+    function base() { return document.getElementById("apiUrl").value.replace(/\/$/, ""); }
+    function headers() {
+      const h = {"Content-Type": "application/json"};
+      const k = document.getElementById("apiKey").value;
+      if (k) h["X-API-Key"] = k;
+      return h;
+    }
+    async function api(path, opts = {}) {
+      const r = await fetch(base() + path, {headers: headers(), ...opts});
+      if (!r.ok) throw new Error(await r.text());
+      return r.status === 204 ? null : r.json();
+    }
+    async function checkApi() {
+      try {
+        const c = new AbortController();
+        setTimeout(() => c.abort(), 2000);
+        await fetch(base() + "/health", {signal: c.signal});
+        apiAvailable = true;
+        document.getElementById("statusDot").className = "status-dot online";
+        document.getElementById("statusDot").setAttribute("aria-label", "API conectada");
+      } catch (e) {
+        apiAvailable = false;
+        document.getElementById("statusDot").className = "status-dot";
+      }
+    }
+    async function loadEmbedded() {
+      try { embeddedData = await (await fetch("data.json")).json(); }
+      catch (e) { embeddedData = null; }
+    }
+    async function criarProduto() {
+      if (!apiAvailable) { alert("API indisponivel. Inicie o backend local."); return; }
+      const body = {
         nome: document.getElementById("pNome").value,
         sku: document.getElementById("pSku").value,
         categoria: document.getElementById("pCategoria").value,
-        preco: parseFloat(document.getElementById("pPreco").value)||0,
-        custo: parseFloat(document.getElementById("pCusto").value)||0,
-        estoque: parseInt(document.getElementById("pEstoque").value)||0,
-        estoque_minimo: parseInt(document.getElementById("pMin").value)||0
+        preco: parseFloat(document.getElementById("pPreco").value) || 0,
+        custo: parseFloat(document.getElementById("pCusto").value) || 0,
+        estoque: parseInt(document.getElementById("pEstoque").value) || 0,
+        estoque_minimo: parseInt(document.getElementById("pMin").value) || 0
       };
-      try { await api("/produtos/", {method:"POST", body:JSON.stringify(body)}); listarProdutos(); } catch(e){ alert(e.message); }
+      try {
+        await api("/produtos/", {method: "POST", body: JSON.stringify(body)});
+        listarProdutos();
+      } catch (e) { alert(e.message); }
     }
-    async function listarProdutos(){
-      if(apiAvailable){
+    async function listarProdutos() {
+      if (apiAvailable) {
         try {
           const data = await api("/produtos/");
           produtosCache = data;
@@ -145,94 +310,140 @@
           drawChart(data);
           carregarResumo();
           return;
-        } catch(e){}
+        } catch (e) {}
       }
-      if(embeddedData){
+      if (embeddedData) {
         produtosCache = embeddedData;
         renderProdutos(embeddedData);
         updateKPIs(embeddedData);
         drawChart(embeddedData);
-        document.getElementById("resumo").textContent = "Dados de exemplo (offline). Inicie a API para dados reais.";
+        document.getElementById("resumo").textContent = "Dados de demonstração. Inicie a API para operar com dados reais.";
       }
     }
-    function updateKPIs(data){
+    function updateKPIs(data) {
       document.getElementById("kpiProdutos").textContent = data.length;
-      const baixo = data.filter(p=>p.estoque<=p.estoque_minimo);
+      const baixo = data.filter(p => p.estoque <= p.estoque_minimo);
       document.getElementById("kpiBaixo").textContent = baixo.length;
-      document.getElementById("alertas").innerHTML = baixo.length ? baixo.map(p=>`<div class="bg-red-900/40 border border-red-700 rounded p-2 text-sm"><b>${p.nome}</b> - estoque ${p.estoque} (min ${p.estoque_minimo})</div>`).join("") : "<p class='text-gray-400 text-sm'>Nenhum alerta</p>";
+      const list = document.getElementById("alertasList");
+      list.replaceChildren();
+      if (!baixo.length) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "Nenhum item exige reposição.";
+        list.appendChild(empty);
+        return;
+      }
+      baixo.forEach(p => {
+        const item = document.createElement("div");
+        item.className = "alert-item";
+        const name = document.createElement("strong");
+        name.textContent = p.nome;
+        const stock = document.createElement("span");
+        stock.textContent = `${p.estoque} disponíveis / mínimo ${p.estoque_minimo}`;
+        item.append(name, stock);
+        list.appendChild(item);
+      });
     }
-    async function uploadImagem(){
-      if(!apiAvailable || !modalProductId) return;
-      const f=document.getElementById("imgFile").files[0];
-      if(!f) return;
-      const fd=new FormData(); fd.append("file",f);
-      try {
-        const d=await api("/produtos/"+modalProductId+"/imagem", {method:"POST", body:fd, headers:{}});
-        document.getElementById("modalImg").src = base()+d.imagem_url;
-      } catch(e){ alert(e.message); }
+    function filtrar() {
+      const q = document.getElementById("filtro").value.toLowerCase();
+      renderProdutos(produtosCache.filter(p => (p.nome + p.sku + p.categoria).toLowerCase().includes(q)));
     }
-    let modalProductId = null;
-    function openModal(id){
-      const p = produtosCache.find(x=>x.id===id);
-      if(!p) return;
+    function renderProdutos(data) {
+      const tbody = document.getElementById("prodBody");
+      tbody.replaceChildren();
+      data.forEach(p => {
+        const tr = document.createElement("tr");
+        const values = [p.id, p.nome, p.sku, p.categoria, `R$ ${Number(p.preco).toFixed(2)}`, p.estoque, p.estoque_minimo];
+        values.forEach((value, index) => {
+          const td = document.createElement("td");
+          if (index === 1) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "name-button";
+            button.textContent = value;
+            button.addEventListener("click", () => openModal(p.id));
+            td.appendChild(button);
+          } else if (index === 5) {
+            td.textContent = value;
+            if (p.estoque <= p.estoque_minimo) td.className = "low-stock";
+          } else {
+            td.textContent = value;
+          }
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    }
+    function openModal(id) {
+      const p = produtosCache.find(x => x.id === id);
+      if (!p) return;
       modalProductId = id;
       document.getElementById("modalTitle").textContent = p.nome;
-      document.getElementById("modalImg").src = p.imagem_url || "https://via.placeholder.com/300x200";
-      document.getElementById("modalBody").innerHTML = `
-        <p><b>SKU:</b> ${p.sku}</p>
-        <p><b>Categoria:</b> ${p.categoria}</p>
-        <p><b>Preco:</b> R$ ${p.preco.toFixed(2)}</p>
-        <p><b>Estoque:</b> ${p.estoque} (min ${p.estoque_minimo})</p>
-        <p><b>Validade:</b> ${p.validade || "N/A"}</p>
-        <p><b>Qtd. por embalagem:</b> ${p.embalagem_qtd}</p>
-      `;
-      document.getElementById("modal").classList.remove("hidden");
-      document.getElementById("modal").classList.add("flex");
+      const img = document.getElementById("modalImg");
+      img.src = p.imagem_url ? (p.imagem_url.startsWith("/") ? base() + p.imagem_url : p.imagem_url) : "";
+      img.alt = p.nome;
+      const body = document.getElementById("modalBody");
+      body.replaceChildren();
+      [["SKU", p.sku], ["Categoria", p.categoria], ["Preco", `R$ ${Number(p.preco).toFixed(2)}`], ["Estoque", `${p.estoque} / minimo ${p.estoque_minimo}`], ["Validade", p.validade || "N/A"], ["Embalagem", p.embalagem_qtd || "-"]].forEach(([label, value]) => {
+        const row = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        row.append(strong, document.createTextNode(String(value)));
+        body.appendChild(row);
+      });
+      document.getElementById("modal").classList.add("open");
     }
-    function closeModal(){
-      document.getElementById("modal").classList.add("hidden");
-      document.getElementById("modal").classList.remove("flex");
+    function closeModal() { document.getElementById("modal").classList.remove("open"); }
+    async function uploadImagem() {
+      if (!apiAvailable || !modalProductId) return;
+      const file = document.getElementById("imgFile").files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      try {
+        const d = await fetch(base() + "/produtos/" + modalProductId + "/imagem", {
+          method: "POST",
+          headers: (() => { const h = {}; const k = document.getElementById("apiKey").value; if (k) h["X-API-Key"] = k; return h; })(),
+          body: fd
+        }).then(async r => { if (!r.ok) throw new Error(await r.text()); return r.json(); });
+        document.getElementById("modalImg").src = base() + d.imagem_url;
+      } catch (e) { alert(e.message); }
     }
-    function filtrar(){
-      const q = document.getElementById("filtro").value.toLowerCase();
-      renderProdutos(produtosCache.filter(p=> (p.nome+p.sku+p.categoria).toLowerCase().includes(q)));
+    function chartDefaults() {
+      if (!window.Chart) return;
+      Chart.defaults.font.family = 'Inter, "Segoe UI", Arial, sans-serif';
+      Chart.defaults.color = "#6d7974";
     }
-    function renderProdutos(data){
-      document.getElementById("prodBody").innerHTML = data.map(p=>`<tr class="border-b border-gray-700 hover:bg-gray-700/50"><td class="px-3 py-2">${p.id}</td><td class="px-3 py-2"><button onclick="openModal(${p.id})" class="text-blue-400 hover:underline">${p.nome}</button></td><td class="px-3 py-2">${p.sku}</td><td class="px-3 py-2">${p.categoria}</td><td class="px-3 py-2 text-right">${p.preco.toFixed(2)}</td><td class="px-3 py-2 text-right ${p.estoque<=p.estoque_minimo?'text-red-400 font-bold':''}">${p.estoque}</td><td class="px-3 py-2 text-right">${p.estoque_minimo}</td></tr>`).join("");
+    function drawChart(data) {
+      chartDefaults();
+      const cats = {};
+      data.forEach(p => { cats[p.categoria || "Sem categoria"] = (cats[p.categoria || "Sem categoria"] || 0) + p.estoque; });
+      const ctx = document.getElementById("chartCat");
+      if (window._chart) window._chart.destroy();
+      window._chart = new Chart(ctx, {type:"bar", data:{labels:Object.keys(cats), datasets:[{label:"Estoque", data:Object.values(cats), backgroundColor:"#77988b", borderRadius:5}]}, options:{plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{grid:{color:"#e8e9e0"}, beginAtZero:true}}}});
     }
-    function drawChart(data){
-      const cats={};
-      data.forEach(p=>{ cats[p.categoria]=(cats[p.categoria]||0)+p.estoque; });
-      const labels=Object.keys(cats);
-      const values=Object.values(cats);
-      const ctx=document.getElementById("chartCat");
-      if(window._chart) window._chart.destroy();
-      window._chart=new Chart(ctx,{type:"bar",data:{labels,datasets:[{label:"Estoque",data:values,backgroundColor:"#3b82f6"}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
-    }
-    async function carregarResumo(){
-      if(!apiAvailable){ return; }
+    async function carregarResumo() {
+      if (!apiAvailable) return;
       try {
         const d = await api("/vendas/relatorio/resumo");
-        document.getElementById("kpiVendas").textContent = "R$ "+d.total_vendas.toFixed(2);
+        document.getElementById("kpiVendas").textContent = "R$ " + d.total_vendas.toLocaleString("pt-BR", {minimumFractionDigits:2});
         document.getElementById("kpiQtdVendas").textContent = d.quantidade_vendas;
         document.getElementById("resumo").textContent = JSON.stringify(d, null, 2);
-        const vm = await api("/vendas/relatorio/vendas-por-mes");
-        drawVendasChart(vm);
-        const tp = await api("/vendas/relatorio/top-produtos");
-        drawTopChart(tp);
-      } catch(e){ document.getElementById("resumo").textContent = e.message; }
+        drawVendasChart(await api("/vendas/relatorio/vendas-por-mes"));
+        drawTopChart(await api("/vendas/relatorio/top-produtos"));
+      } catch (e) { document.getElementById("resumo").textContent = e.message; }
     }
-    function drawTopChart(data){
-      const ctx=document.getElementById("chartTop");
-      if(window._t) window._t.destroy();
-      window._t=new Chart(ctx,{type:"bar",data:{labels:data.map(d=>d.nome),datasets:[{label:"Total",data:data.map(d=>d.total),backgroundColor:"#8b5cf6"}]},options:{indexAxis:"y",plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
+    function drawTopChart(data) {
+      const ctx = document.getElementById("chartTop");
+      if (window._topChart) window._topChart.destroy();
+      window._topChart = new Chart(ctx, {type:"bar", data:{labels:data.map(d=>d.nome), datasets:[{label:"Total vendido", data:data.map(d=>d.total), backgroundColor:"#a85f49", borderRadius:5}]}, options:{indexAxis:"y", plugins:{legend:{display:false}}, scales:{x:{grid:{color:"#e8e9e0"}}, y:{grid:{display:false}}}}});
     }
-    function drawVendasChart(data){
-      const ctx=document.getElementById("chartVendas");
-      if(window._v) window._v.destroy();
-      window._v=new Chart(ctx,{type:"line",data:{labels:data.map(d=>d.mes),datasets:[{label:"Vendas",data:data.map(d=>d.total),borderColor:"#22c55e",backgroundColor:"rgba(34,197,94,.2)",fill:true}]},options:{plugins:{legend:{labels:{color:"#9ca3af"}}},scales:{x:{ticks:{color:"#9ca3af"}},y:{ticks:{color:"#9ca3af"}}}}});
+    function drawVendasChart(data) {
+      const ctx = document.getElementById("chartVendas");
+      if (window._salesChart) window._salesChart.destroy();
+      window._salesChart = new Chart(ctx, {type:"line", data:{labels:data.map(d=>d.mes), datasets:[{label:"Vendas", data:data.map(d=>d.total), borderColor:"#173f35", backgroundColor:"rgba(119,152,139,.18)", fill:true, tension:.28, pointRadius:3}]}, options:{plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{grid:{color:"#e8e9e0"}, beginAtZero:true}}}});
     }
-    (async()=>{ await checkApi(); await loadEmbedded(); listarProdutos(); })();
+    (async () => { await checkApi(); await loadEmbedded(); listarProdutos(); })();
   </script>
 </body>
 </html>

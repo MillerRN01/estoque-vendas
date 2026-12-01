@@ -1,12 +1,13 @@
-import os
 from datetime import datetime, timedelta, timezone
 import jwt
 from fastapi import HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from config.settings import get_settings
 
-SECRET = os.getenv("JWT_SECRET", "change-me-in-production")
+settings = get_settings()
+SECRET = settings.jwt_secret
 ALGORITHM = "HS256"
-EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
+EXPIRE_MINUTES = settings.jwt_expire_minutes
 
 security = HTTPBearer(auto_error=False)
 

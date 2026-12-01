@@ -19,3 +19,20 @@ def get_db():
 def init_db():
     from src.models.entities import Base as ModelBase
     ModelBase.metadata.create_all(bind=engine)
+    if settings.database_url.startswith("sqlite"):
+        with engine.begin() as connection:
+            columns = {
+                row[1]
+                for row in connection.exec_driver_sql("PRAGMA table_info(produtos)").fetchall()
+            }
+            migrations = {
+                "validade": "VARCHAR DEFAULT ''",
+                "embalagem_qtd": "INTEGER DEFAULT 1",
+                "imagem_url": "VARCHAR DEFAULT ''",
+                "created_at": "DATETIME",
+            }
+            for column, column_type in migrations.items():
+                if column not in columns:
+                    connection.exec_driver_sql(
+                        f"ALTER TABLE produtos ADD COLUMN {column} {column_type}"
+                    )

@@ -8,4 +8,12 @@ services:
       - key: PYTHONPATH
         value: .
       - key: CORS_ORIGINS
-        value: "*"
+        value: "https://millerrn01.github.io"
+      - key: ENVIRONMENT
+        value: "production"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USER
+        value: "admin"
+      - key: ADMIN_PASS
+        generateValue: true
