@@ -51,23 +51,27 @@ def listar(db: Session = Depends(get_db)):
 @router.post("/", response_model=VendaOut, status_code=201)
 def criar(v: VendaIn, db: Session = Depends(get_db)):
     total = 0.0
-    venda = Venda(cliente=v.cliente)
-    db.add(venda)
-    db.flush()
-    for it in v.itens:
-        prod = db.query(Produto).filter(Produto.id == it.produto_id).first()
-        if not prod:
-            raise HTTPException(404, f"Produto {it.produto_id} nao encontrado")
-        if it.quantidade > prod.estoque:
-            raise HTTPException(400, f"Estoque insuficiente para {prod.nome}")
-        preco = prod.preco
-        item = ItemVenda(venda_id=venda.id, produto_id=prod.id, quantidade=it.quantidade, preco_unit=preco)
-        db.add(item)
-        prod.estoque -= it.quantidade
-        db.add(MovimentacaoEstoque(produto_id=prod.id, tipo="saida", quantidade=it.quantidade, observacao=f"venda #{venda.id}"))
-        total += it.quantidade * preco
-    venda.total = total
-    db.commit()
+    try:
+        venda = Venda(cliente=v.cliente)
+        db.add(venda)
+        db.flush()
+        for it in v.itens:
+            prod = db.query(Produto).filter(Produto.id == it.produto_id).first()
+            if not prod:
+                raise HTTPException(404, f"Produto {it.produto_id} nao encontrado")
+            if it.quantidade > prod.estoque:
+                raise HTTPException(400, f"Estoque insuficiente para {prod.nome}")
+            preco = prod.preco
+            item = ItemVenda(venda_id=venda.id, produto_id=prod.id, quantidade=it.quantidade, preco_unit=preco)
+            db.add(item)
+            prod.estoque -= it.quantidade
+            db.add(MovimentacaoEstoque(produto_id=prod.id, tipo="saida", quantidade=-it.quantidade, observacao=f"venda #{venda.id}"))
+            total += it.quantidade * preco
+        venda.total = total
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     db.refresh(venda)
     itens_out = [ItemOut(produto_id=i.produto_id, quantidade=i.quantidade, preco_unit=i.preco_unit, produto_nome=i.produto.nome if i.produto else None) for i in venda.itens]
     return VendaOut(id=venda.id, data=venda.data, cliente=venda.cliente, total=venda.total, itens=itens_out)

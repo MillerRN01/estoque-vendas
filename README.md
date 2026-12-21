@@ -7,7 +7,7 @@
 [![GitHub Pages](https://img.shields.io/badge/Demo-GitHub%20Pages-173f35?logo=github)](https://millerrn01.github.io/estoque-vendas/)
 [![API](https://img.shields.io/badge/API-FastAPI-2f6b57)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.12+-2f6b57?logo=python&logoColor=white)](https://www.python.org/)
-[![Testes](https://img.shields.io/badge/Testes-8%20passando-a85f49)](#testes)
+[![Testes](https://img.shields.io/badge/Testes-25%20passando-a85f49)](#testes)
 [![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-c19a4b)](LICENSE)
 
 [Aplicação web](https://millerrn01.github.io/estoque-vendas/) · [Repositório](https://github.com/MillerRN01/estoque-vendas) · [Documentação da API](#executando-a-api)
@@ -30,7 +30,7 @@ A interface funciona em modo demonstrativo no GitHub Pages e pode ser conectada 
 | Estoque | Entradas, saídas, ajustes, histórico e alertas por estoque mínimo |
 | Vendas | Registro em lote, baixa automática e vínculo entre itens e produtos |
 | Indicadores | Total vendido, vendas registradas, vendas por mês e estoque por categoria |
-| Operação | Interface responsiva, busca de catálogo, dados demonstrativos offline e atualização manual |
+| Operação | Interface responsiva com cadastro/edição/exclusão de produtos, movimentações e histórico, registro de vendas, busca de catálogo, dados demonstrativos offline e atualização manual |
 | Segurança | API Key, JWT, validação de entrada, CORS configurável e proteção contra dados inválidos |
 
 ## Interface
@@ -41,7 +41,8 @@ A interface utiliza uma direção visual sóbria baseada em verde mineral, papel
 - Indicadores comerciais em destaque
 - Catálogo com busca e estados de estoque baixo
 - Gráficos para acompanhamento mensal e por categoria
-- Modal de detalhes do produto
+- Modal de detalhes do produto com edição, exclusão, movimentações e histórico
+- Registro de vendas com múltiplos itens e lista de últimas vendas
 - Upload seguro de imagens
 - Layout adaptado para desktop e dispositivos móveis
 
@@ -100,7 +101,7 @@ tests/
 python iniciar.py
 ```
 
-O launcher cria o ambiente virtual quando necessário, inicia a API na porta `8001` e abre a interface web.
+O launcher cria o ambiente virtual quando necessário, gera um `.env` com segredos aleatórios caso ele ainda não exista, inicia a API na porta `8001`, exibe as credenciais no terminal e abre a interface em `http://127.0.0.1:8001/ui/`.
 
 ### Ambiente manual
 
@@ -115,9 +116,9 @@ Abra:
 
 - Swagger: [http://localhost:8001/docs](http://localhost:8001/docs)
 - Health check: [http://localhost:8001/health](http://localhost:8001/health)
-- Interface local: `docs/index.html`
+- Interface local: [http://localhost:8001/ui/](http://localhost:8001/ui/) (a API também serve a pasta `docs/`)
 
-> Para abrir a interface sem servidor estático, execute `iniciar.py`. Para o modo publicado no GitHub Pages, configure manualmente a URL da API no campo superior.
+> Para o modo publicado no GitHub Pages, configure manualmente a URL da API e a API Key no campo superior. O modo demonstrativo usa `docs/data.json` e as imagens em `docs/data/images/`.
 
 ## Configuração
 
@@ -164,6 +165,7 @@ Principais grupos de rotas:
 | `GET` / `POST` | `/produtos/` | Listar ou cadastrar produtos |
 | `PUT` / `DELETE` | `/produtos/{id}` | Atualizar ou remover produto |
 | `POST` | `/produtos/{id}/movimentar` | Registrar entrada, saída ou ajuste |
+| `GET` | `/produtos/{id}/movimentacoes` | Consultar histórico de movimentações |
 | `POST` | `/produtos/{id}/imagem` | Enviar imagem validada |
 | `GET` / `POST` | `/vendas/` | Consultar ou registrar vendas |
 | `GET` | `/vendas/previsao/{produto_id}` | Calcular previsão simples |
@@ -187,7 +189,7 @@ Authorization: Bearer seu-token
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Cobertura atual: **8 testes passando**, incluindo API, autenticação, saúde do serviço, validação de preços e quantidades e proteção de rotas.
+Cobertura atual: **25 testes passando**, incluindo API, autenticação, saúde do serviço, validação de preços e quantidades, proteção de rotas, imagens públicas, CORS, SKU duplicado, movimentações e histórico, atomicidade de vendas, exclusão protegida e upload de imagens.
 
 ## Segurança
 
@@ -198,7 +200,9 @@ Cobertura atual: **8 testes passando**, incluindo API, autenticação, saúde do
 - Campos da interface são renderizados sem interpretação direta de HTML
 - Preços e quantidades são validados
 - Vendas são calculadas com dados do catálogo no servidor
-- Uploads limitados a 5 MB e formatos JPEG, PNG e WebP
+- Uploads limitados a 5 MB e formatos JPEG, PNG e WebP, salvos em `data/images/` e servidos em `/data/images/` (sem exigir credencial, pois `<img>` não envia headers)
+- Preflight CORS (`OPTIONS`) liberado antes da verificação de credenciais
+- Produto com vendas registradas não pode ser removido (HTTP 409)
 
 Não utilize o SQLite local como banco principal de produção. Para ambientes com concorrência ou persistência distribuída, migre para PostgreSQL e adicione migrations.
 
@@ -240,9 +244,9 @@ O diretório `data/` contém um conjunto de exemplo para demonstração e inicia
 - Adicionar RBAC com perfis administrativo e operacional
 - Acrescentar testes de carga e concorrência
 - Separar frontend em componentes e adicionar build automático
-- Implementar auditoria completa de movimentações
+- Adicionar auditoria de acessos/edições (quem alterou o quê)
 - Adicionar backup, restauração e monitoramento
-- Criar CI para testes e análise estática no GitHub Actions
+- Adicionar análise estática (lint/type-check) ao CI
 
 ## Licença
 

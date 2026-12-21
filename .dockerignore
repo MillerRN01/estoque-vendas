@@ -1,0 +1,15 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.env
+data/*.db
+data/chroma
+logs
+referencias
+tests
+docs/REQUISITOS.md

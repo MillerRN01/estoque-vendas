@@ -22,7 +22,11 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    weak_values = {"change-me-in-production", "admin", "password", ""}
+    weak_values = {
+        "change-me-in-production", "admin", "password", "",
+        "troque-por-uma-senha-forte",
+        "gere-uma-chave-secreta-de-pelo-menos-32-caracteres",
+    }
     if len(settings.jwt_secret) < 32 or settings.jwt_secret.lower() in weak_values:
         raise RuntimeError("JWT_SECRET deve ter pelo menos 32 caracteres e nao pode usar valor padrao")
     if not settings.admin_user or not settings.admin_pass or settings.admin_pass.lower() in weak_values:
@@ -46,9 +50,17 @@ app.add_middleware(
 )
 
 
+PUBLIC_PATHS = {"/health", "/", "/docs", "/redoc", "/openapi.json", "/auth/login"}
+PUBLIC_PREFIXES = ("/data/images/", "/ui")
+
+
 @app.middleware("http")
 async def auth_guard(request: Request, call_next):
-    if request.url.path in ("/health", "/", "/docs", "/openapi.json", "/auth/login"):
+    path = request.url.path
+    # Preflight CORS nunca envia credenciais; precisa chegar ao CORSMiddleware.
+    if request.method == "OPTIONS":
+        return await call_next(request)
+    if path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES):
         return await call_next(request)
     # API key
     if settings.api_key and request.headers.get("X-API-Key") == settings.api_key:
@@ -72,10 +84,14 @@ app.include_router(vendas_router)
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
-# montar arquivos estaticos (imagens)
-img_dir = Path(__file__).resolve().parents[2] / "data" / "images"
+# montar arquivos estaticos (imagens e interface web local)
+project_root = Path(__file__).resolve().parents[2]
+img_dir = project_root / "data" / "images"
 img_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/data/images", StaticFiles(directory=str(img_dir)), name="images")
+ui_dir = project_root / "docs"
+if ui_dir.exists():
+    app.mount("/ui", StaticFiles(directory=str(ui_dir), html=True), name="ui")
 
 
 def seed_data():

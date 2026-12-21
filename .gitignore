@@ -4,6 +4,8 @@ __pycache__/
 .env
 data/*.db
 data/chroma/
+# imagens enviadas via upload em runtime (o seed produto_1..10.jpg continua versionado)
+data/images/produto_*_*.*
 referencias/
 logs/
 *.egg-info/

@@ -98,7 +98,7 @@
     pre { margin: 0; max-height: 180px; overflow: auto; border-radius: 7px; background: #f2f3ec; padding: 12px; font-size: 12px; color: #405048; }
     .modal { position: fixed; inset: 0; z-index: 20; background: rgba(23,31,27,.55); display: none; align-items: center; justify-content: center; padding: 20px; }
     .modal.open { display: flex; }
-    .modal-panel { width: min(460px, 100%); background: var(--surface); border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(18,34,28,.24); }
+    .modal-panel { width: min(560px, 100%); max-height: 90vh; overflow: auto; background: var(--surface); border-radius: 14px; box-shadow: 0 24px 60px rgba(18,34,28,.24); }
     .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--line); }
     .modal-head h3 { font-family: Georgia, "Times New Roman", serif; }
     .close { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 20px; }
@@ -110,6 +110,25 @@
     .upload input { min-width: 0; flex: 1; font-size: 12px; }
     .upload button { height: 34px; border: 0; border-radius: 7px; background: var(--forest); color: white; padding: 0 10px; cursor: pointer; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .form-stack select, .form-row select, .form-row input, .sale-form select, .sale-form input, .modal-body select, .modal-body input[type="number"], .modal-body input[type="text"] { width: 100%; height: 38px; border: 1px solid var(--line); background: #fbfaf5; border-radius: 7px; padding: 0 10px; color: var(--ink); font: inherit; }
+    .form-actions { display: flex; gap: 8px; }
+    .form-actions .primary { flex: 1; }
+    .secondary, .danger { height: 38px; border: 0; border-radius: 7px; padding: 0 14px; font-weight: 700; cursor: pointer; }
+    .secondary { background: #e7ece7; color: var(--forest); }
+    .danger { background: var(--danger); color: white; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+    .modal-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .modal-section h4 { margin: 0 0 10px; font-size: 14px; color: var(--forest); }
+    .modal-section .form-row { margin: 8px 0; }
+    .history { max-height: 150px; overflow: auto; display: grid; gap: 6px; margin-top: 8px; font-size: 12px; }
+    .history-item { display: flex; justify-content: space-between; gap: 10px; background: #f2f3ec; border-radius: 6px; padding: 7px 9px; }
+    .history-item .tag { font-weight: 800; text-transform: uppercase; font-size: 10px; letter-spacing: .04em; }
+    .sale-form { display: grid; gap: 9px; }
+    .sale-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sale-items { display: grid; gap: 6px; margin-top: 4px; font-size: 13px; }
+    .sale-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #f2f3ec; border-radius: 6px; padding: 7px 9px; }
+    .sale-item button { border: 0; background: none; color: var(--danger); cursor: pointer; font-weight: 800; }
+    .sales-list { display: grid; gap: 7px; max-height: 260px; overflow: auto; font-size: 13px; }
     @media (max-width: 980px) {
       .shell { grid-template-columns: 74px minmax(0, 1fr); }
       .sidebar { padding: 18px 10px; align-items: center; }
@@ -140,6 +159,7 @@
       <nav class="nav" aria-label="Navegacao principal">
         <a class="active" href="#"><i class="fa-solid fa-chart-pie"></i><span>Visão geral</span></a>
         <a href="#produtos"><i class="fa-solid fa-box"></i><span>Produtos</span></a>
+        <a href="#vendas"><i class="fa-solid fa-cart-shopping"></i><span>Vendas</span></a>
         <a href="#alertas"><i class="fa-solid fa-bell"></i><span>Alertas</span></a>
       </nav>
       <div class="sidebar-foot">Sistema local<br>Dados protegidos por API</div>
@@ -169,7 +189,7 @@
 
       <section class="grid-main">
         <article class="card">
-          <div class="card-head"><h2>Novo produto</h2></div>
+          <div class="card-head"><h2 id="formTitle">Novo produto</h2></div>
           <div class="card-body">
             <div class="form-stack">
               <input id="pNome" placeholder="Nome do produto" aria-label="Nome do produto">
@@ -183,7 +203,14 @@
                 <input id="pEstoque" type="number" min="0" placeholder="Estoque" aria-label="Estoque">
                 <input id="pMin" type="number" min="0" placeholder="Estoque mín." aria-label="Estoque mínimo">
               </div>
-              <button class="primary" type="button" onclick="criarProduto()">Adicionar produto</button>
+              <div class="form-row">
+                <input id="pValidade" placeholder="Validade (opcional)" aria-label="Validade">
+                <input id="pEmbalagem" type="number" min="1" placeholder="Qtd. embalagem" aria-label="Quantidade por embalagem">
+              </div>
+              <div class="form-actions">
+                <button class="primary" type="button" onclick="salvarProduto()">Adicionar produto</button>
+                <button id="btnCancelarEdicao" class="secondary" type="button" onclick="cancelarEdicao()" style="display:none">Cancelar</button>
+              </div>
             </div>
           </div>
         </article>
@@ -203,6 +230,31 @@
               <tbody id="prodBody"></tbody>
             </table>
           </div>
+        </article>
+      </section>
+
+      <section class="lower" id="vendas">
+        <article class="card">
+          <div class="card-head"><h2>Registrar venda</h2></div>
+          <div class="card-body">
+            <div class="sale-form">
+              <input id="vCliente" placeholder="Cliente (opcional)" aria-label="Cliente">
+              <div class="form-row">
+                <select id="vProduto" aria-label="Produto da venda"></select>
+                <input id="vQtd" type="number" min="1" value="1" aria-label="Quantidade">
+              </div>
+              <button class="secondary" type="button" onclick="adicionarItemVenda()">Adicionar item</button>
+              <div id="vItens" class="sale-items"></div>
+              <button class="primary" type="button" onclick="registrarVenda()">Registrar venda</button>
+            </div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <h2>Últimas vendas</h2>
+            <button class="icon-button" type="button" onclick="carregarVendas()" title="Atualizar"><i class="fa-solid fa-rotate"></i></button>
+          </div>
+          <div class="card-body"><div id="vendasList" class="sales-list"></div></div>
         </article>
       </section>
 
@@ -245,6 +297,29 @@
           <input type="file" id="imgFile" accept="image/jpeg,image/png,image/webp">
           <button type="button" onclick="uploadImagem()">Enviar imagem</button>
         </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary" onclick="editarProdutoAtual()">Editar produto</button>
+          <button type="button" class="danger" onclick="excluirProdutoAtual()">Excluir</button>
+        </div>
+        <div class="modal-section">
+          <h4>Movimentação de estoque</h4>
+          <div class="form-row">
+            <select id="mTipo" aria-label="Tipo de movimentação">
+              <option value="entrada">Entrada</option>
+              <option value="saida">Saída</option>
+              <option value="ajuste">Ajuste (definir saldo)</option>
+            </select>
+            <input id="mQtd" type="number" min="0" value="1" aria-label="Quantidade">
+          </div>
+          <input id="mObs" type="text" placeholder="Observação (opcional)" aria-label="Observação">
+          <div class="form-actions" style="margin-top:8px">
+            <button class="primary" type="button" onclick="movimentarProduto()">Registrar movimentação</button>
+          </div>
+        </div>
+        <div class="modal-section">
+          <h4>Histórico de movimentações</h4>
+          <div id="movHist" class="history"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -254,6 +329,24 @@
     let apiAvailable = false;
     let produtosCache = [];
     let modalProductId = null;
+    let editingId = null;
+    let vendaItens = [];
+
+    (function initConexao() {
+      const params = new URLSearchParams(location.search);
+      const apiUrl = document.getElementById("apiUrl");
+      if (location.pathname.startsWith("/ui")) apiUrl.value = location.origin;
+      const storedUrl = localStorage.getItem("ev_api_url");
+      const storedKey = localStorage.getItem("ev_api_key");
+      if (params.get("api")) apiUrl.value = params.get("api");
+      else if (storedUrl) apiUrl.value = storedUrl;
+      const key = params.get("key") || storedKey || "";
+      if (key) document.getElementById("apiKey").value = key;
+      [apiUrl, document.getElementById("apiKey")].forEach(el => el.addEventListener("change", () => {
+        localStorage.setItem("ev_api_url", apiUrl.value);
+        localStorage.setItem("ev_api_key", document.getElementById("apiKey").value);
+      }));
+    })();
 
     function base() { return document.getElementById("apiUrl").value.replace(/\/$/, ""); }
     function headers() {
@@ -261,6 +354,10 @@
       const k = document.getElementById("apiKey").value;
       if (k) h["X-API-Key"] = k;
       return h;
+    }
+    function requireApi() {
+      if (!apiAvailable) { alert("API indisponivel. Inicie o backend local."); return false; }
+      return true;
     }
     async function api(path, opts = {}) {
       const r = await fetch(base() + path, {headers: headers(), ...opts});
@@ -271,7 +368,8 @@
       try {
         const c = new AbortController();
         setTimeout(() => c.abort(), 2000);
-        await fetch(base() + "/health", {signal: c.signal});
+        const r = await fetch(base() + "/produtos/", {headers: headers(), signal: c.signal});
+        if (!r.ok) throw new Error("HTTP " + r.status);
         apiAvailable = true;
         document.getElementById("statusDot").className = "status-dot online";
         document.getElementById("statusDot").setAttribute("aria-label", "API conectada");
@@ -284,20 +382,71 @@
       try { embeddedData = await (await fetch("data.json")).json(); }
       catch (e) { embeddedData = null; }
     }
-    async function criarProduto() {
-      if (!apiAvailable) { alert("API indisponivel. Inicie o backend local."); return; }
+    function limparFormularioProduto() {
+      ["pNome","pSku","pCategoria","pPreco","pCusto","pEstoque","pMin","pValidade","pEmbalagem"].forEach(id => document.getElementById(id).value = "");
+      editingId = null;
+      document.getElementById("formTitle").textContent = "Novo produto";
+      document.querySelector("#formTitle").parentElement.nextElementSibling.querySelector(".primary").textContent = "Adicionar produto";
+      document.getElementById("btnCancelarEdicao").style.display = "none";
+    }
+    async function salvarProduto() {
+      if (!requireApi()) return;
       const body = {
-        nome: document.getElementById("pNome").value,
-        sku: document.getElementById("pSku").value,
-        categoria: document.getElementById("pCategoria").value,
+        nome: document.getElementById("pNome").value.trim(),
+        sku: document.getElementById("pSku").value.trim(),
+        categoria: document.getElementById("pCategoria").value.trim(),
         preco: parseFloat(document.getElementById("pPreco").value) || 0,
         custo: parseFloat(document.getElementById("pCusto").value) || 0,
         estoque: parseInt(document.getElementById("pEstoque").value) || 0,
-        estoque_minimo: parseInt(document.getElementById("pMin").value) || 0
+        estoque_minimo: parseInt(document.getElementById("pMin").value) || 0,
+        validade: document.getElementById("pValidade").value.trim(),
+        embalagem_qtd: parseInt(document.getElementById("pEmbalagem").value) || 1,
+        imagem_url: ""
       };
+      if (!body.nome || !body.sku) { alert("Informe nome e SKU."); return; }
       try {
-        await api("/produtos/", {method: "POST", body: JSON.stringify(body)});
-        listarProdutos();
+        if (editingId) {
+          const atual = produtosCache.find(p => p.id === editingId);
+          body.imagem_url = atual ? (atual.imagem_url || "") : "";
+          await api("/produtos/" + editingId, {method: "PUT", body: JSON.stringify(body)});
+        } else {
+          await api("/produtos/", {method: "POST", body: JSON.stringify(body)});
+        }
+        limparFormularioProduto();
+        await listarProdutos();
+      } catch (e) { alert(e.message); }
+    }
+    function editarProduto(p) {
+      editingId = p.id;
+      document.getElementById("pNome").value = p.nome || "";
+      document.getElementById("pSku").value = p.sku || "";
+      document.getElementById("pCategoria").value = p.categoria || "";
+      document.getElementById("pPreco").value = p.preco ?? "";
+      document.getElementById("pCusto").value = p.custo ?? "";
+      document.getElementById("pEstoque").value = p.estoque ?? 0;
+      document.getElementById("pMin").value = p.estoque_minimo ?? 0;
+      document.getElementById("pValidade").value = p.validade || "";
+      document.getElementById("pEmbalagem").value = p.embalagem_qtd || 1;
+      document.getElementById("formTitle").textContent = "Editar produto #" + p.id;
+      document.querySelector("#formTitle").parentElement.nextElementSibling.querySelector(".primary").textContent = "Salvar alterações";
+      document.getElementById("btnCancelarEdicao").style.display = "";
+      document.getElementById("produtos").scrollIntoView({behavior: "smooth"});
+    }
+    function cancelarEdicao() { limparFormularioProduto(); }
+    function editarProdutoAtual() {
+      const p = produtosCache.find(x => x.id === modalProductId);
+      if (!p) return;
+      if (!apiAvailable) { alert("Edicao disponivel apenas com a API conectada."); return; }
+      closeModal();
+      editarProduto(p);
+    }
+    async function excluirProdutoAtual() {
+      if (!requireApi() || !modalProductId) return;
+      if (!confirm("Remover o produto selecionado?")) return;
+      try {
+        await api("/produtos/" + modalProductId, {method: "DELETE"});
+        closeModal();
+        await listarProdutos();
       } catch (e) { alert(e.message); }
     }
     async function listarProdutos() {
@@ -308,7 +457,9 @@
           renderProdutos(data);
           updateKPIs(data);
           drawChart(data);
+          atualizarSelectProdutos(data);
           carregarResumo();
+          carregarVendas();
           return;
         } catch (e) {}
       }
@@ -317,8 +468,21 @@
         renderProdutos(embeddedData);
         updateKPIs(embeddedData);
         drawChart(embeddedData);
+        atualizarSelectProdutos(embeddedData);
         document.getElementById("resumo").textContent = "Dados de demonstração. Inicie a API para operar com dados reais.";
       }
+    }
+    function atualizarSelectProdutos(data) {
+      const sel = document.getElementById("vProduto");
+      const atual = sel.value;
+      sel.replaceChildren();
+      data.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.nome} (${p.sku}) - R$ ${Number(p.preco).toFixed(2)} | estoque ${p.estoque}`;
+        sel.appendChild(opt);
+      });
+      if (atual && data.some(p => String(p.id) === atual)) sel.value = atual;
     }
     function updateKPIs(data) {
       document.getElementById("kpiProdutos").textContent = data.length;
@@ -391,9 +555,154 @@
         row.append(strong, document.createTextNode(String(value)));
         body.appendChild(row);
       });
+      document.getElementById("mTipo").value = "entrada";
+      document.getElementById("mQtd").value = 1;
+      document.getElementById("mObs").value = "";
       document.getElementById("modal").classList.add("open");
+      carregarHistorico(id);
     }
     function closeModal() { document.getElementById("modal").classList.remove("open"); }
+    async function movimentarProduto() {
+      if (!requireApi() || !modalProductId) return;
+      const tipo = document.getElementById("mTipo").value;
+      const quantidade = parseInt(document.getElementById("mQtd").value);
+      if (isNaN(quantidade) || quantidade < 0) { alert("Quantidade invalida."); return; }
+      try {
+        await api("/produtos/" + modalProductId + "/movimentar", {
+          method: "POST",
+          body: JSON.stringify({tipo, quantidade, observacao: document.getElementById("mObs").value.trim()})
+        });
+        await listarProdutos();
+        await carregarHistorico(modalProductId);
+      } catch (e) { alert(e.message); }
+    }
+    async function carregarHistorico(id) {
+      const box = document.getElementById("movHist");
+      box.replaceChildren();
+      if (!apiAvailable) {
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = "Historico disponivel apenas com a API conectada.";
+        box.appendChild(p);
+        return;
+      }
+      try {
+        const movs = await api("/produtos/" + id + "/movimentacoes");
+        if (!movs.length) {
+          const p = document.createElement("p");
+          p.className = "empty";
+          p.textContent = "Nenhuma movimentacao registrada.";
+          box.appendChild(p);
+          return;
+        }
+        movs.forEach(m => {
+          const item = document.createElement("div");
+          item.className = "history-item";
+          const left = document.createElement("span");
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = m.tipo + " ";
+          const dt = document.createElement("span");
+          dt.textContent = m.data ? new Date(m.data).toLocaleString("pt-BR") : "";
+          left.append(tag, dt);
+          if (m.observacao) left.append(document.createTextNode(" · " + m.observacao));
+          const qtd = document.createElement("strong");
+          qtd.textContent = (m.quantidade > 0 ? "+" : "") + m.quantidade;
+          item.append(left, qtd);
+          box.appendChild(item);
+        });
+      } catch (e) {
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = e.message;
+        box.appendChild(p);
+      }
+    }
+    function adicionarItemVenda() {
+      const pid = parseInt(document.getElementById("vProduto").value);
+      const qtd = parseInt(document.getElementById("vQtd").value);
+      const p = produtosCache.find(x => x.id === pid);
+      if (!p) { alert("Selecione um produto."); return; }
+      if (!qtd || qtd <= 0) { alert("Quantidade invalida."); return; }
+      const existente = vendaItens.find(i => i.produto_id === pid);
+      const totalQtd = (existente ? existente.quantidade : 0) + qtd;
+      if (totalQtd > p.estoque) { alert("Estoque insuficiente. Disponivel: " + p.estoque); return; }
+      if (existente) existente.quantidade = totalQtd;
+      else vendaItens.push({produto_id: pid, nome: p.nome, preco: Number(p.preco), quantidade: qtd});
+      renderVendaItens();
+    }
+    function renderVendaItens() {
+      const box = document.getElementById("vItens");
+      box.replaceChildren();
+      vendaItens.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "sale-item";
+        const label = document.createElement("span");
+        label.textContent = `${it.quantidade}x ${it.nome} - R$ ${(it.quantidade * it.preco).toFixed(2)}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Remover";
+        btn.addEventListener("click", () => { vendaItens.splice(idx, 1); renderVendaItens(); });
+        row.append(label, btn);
+        box.appendChild(row);
+      });
+    }
+    async function registrarVenda() {
+      if (!requireApi()) return;
+      if (!vendaItens.length) { alert("Adicione ao menos um item."); return; }
+      try {
+        await api("/vendas/", {
+          method: "POST",
+          body: JSON.stringify({
+            cliente: document.getElementById("vCliente").value.trim() || "anonimo",
+            itens: vendaItens.map(i => ({produto_id: i.produto_id, quantidade: i.quantidade}))
+          })
+        });
+        vendaItens = [];
+        renderVendaItens();
+        document.getElementById("vCliente").value = "";
+        await listarProdutos();
+      } catch (e) { alert(e.message); }
+    }
+    async function carregarVendas() {
+      const box = document.getElementById("vendasList");
+      if (!apiAvailable) {
+        box.replaceChildren();
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = "Disponivel apenas com a API conectada.";
+        box.appendChild(p);
+        return;
+      }
+      try {
+        const vendas = await api("/vendas/");
+        box.replaceChildren();
+        if (!vendas.length) {
+          const p = document.createElement("p");
+          p.className = "empty";
+          p.textContent = "Nenhuma venda registrada.";
+          box.appendChild(p);
+          return;
+        }
+        vendas.slice(0, 20).forEach(v => {
+          const row = document.createElement("div");
+          row.className = "sale-item";
+          const desc = document.createElement("span");
+          const data = v.data ? new Date(v.data).toLocaleDateString("pt-BR") : "";
+          desc.textContent = `#${v.id} · ${v.cliente} · ${data} · ${v.itens.map(i => `${i.quantidade}x ${i.produto_nome || "Produto " + i.produto_id}`).join(", ")}`;
+          const total = document.createElement("strong");
+          total.textContent = "R$ " + Number(v.total).toFixed(2);
+          row.append(desc, total);
+          box.appendChild(row);
+        });
+      } catch (e) {
+        box.replaceChildren();
+        const p = document.createElement("p");
+        p.className = "empty";
+        p.textContent = e.message;
+        box.appendChild(p);
+      }
+    }
     async function uploadImagem() {
       if (!apiAvailable || !modalProductId) return;
       const file = document.getElementById("imgFile").files[0];
@@ -407,6 +716,8 @@
           body: fd
         }).then(async r => { if (!r.ok) throw new Error(await r.text()); return r.json(); });
         document.getElementById("modalImg").src = base() + d.imagem_url;
+        document.getElementById("imgFile").value = "";
+        await listarProdutos();
       } catch (e) { alert(e.message); }
     }
     function chartDefaults() {
