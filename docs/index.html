@@ -177,6 +177,7 @@
           <input id="apiUrl" value="http://localhost:8001" placeholder="URL da API" aria-label="URL da API">
           <label class="sr-only" for="apiKey">API Key</label>
           <input id="apiKey" type="password" autocomplete="off" placeholder="API key" aria-label="API key">
+          <button class="secondary" type="button" onclick="conectar()" style="height:38px">Conectar</button>
         </div>
       </header>
 
@@ -342,11 +343,20 @@
       else if (storedUrl) apiUrl.value = storedUrl;
       const key = params.get("key") || storedKey || "";
       if (key) document.getElementById("apiKey").value = key;
-      [apiUrl, document.getElementById("apiKey")].forEach(el => el.addEventListener("change", () => {
-        localStorage.setItem("ev_api_url", apiUrl.value);
-        localStorage.setItem("ev_api_key", document.getElementById("apiKey").value);
+      [apiUrl, document.getElementById("apiKey")].forEach(el => el.addEventListener("keydown", ev => {
+        if (ev.key === "Enter") conectar();
       }));
     })();
+    function salvarConexao() {
+      localStorage.setItem("ev_api_url", document.getElementById("apiUrl").value);
+      localStorage.setItem("ev_api_key", document.getElementById("apiKey").value);
+    }
+    async function conectar() {
+      salvarConexao();
+      const ok = await checkApi();
+      await listarProdutos();
+      if (!ok) alert(document.getElementById("statusDot").title || "Nao foi possivel conectar a API.");
+    }
 
     function base() { return document.getElementById("apiUrl").value.replace(/\/$/, ""); }
     function headers() {
@@ -365,17 +375,41 @@
       return r.status === 204 ? null : r.json();
     }
     async function checkApi() {
+      const dot = document.getElementById("statusDot");
       try {
         const c = new AbortController();
-        setTimeout(() => c.abort(), 2000);
-        const r = await fetch(base() + "/produtos/", {headers: headers(), signal: c.signal});
-        if (!r.ok) throw new Error("HTTP " + r.status);
+        const timer = setTimeout(() => c.abort(), 12000);
+        let r;
+        try {
+          r = await fetch(base() + "/produtos/", {headers: headers(), signal: c.signal});
+        } finally {
+          clearTimeout(timer);
+        }
+        if (!r.ok) {
+          apiAvailable = false;
+          dot.className = "status-dot";
+          dot.title = r.status === 401 || r.status === 403
+            ? "API respondeu " + r.status + ": verifique a API Key."
+            : "API respondeu HTTP " + r.status + ".";
+          dot.setAttribute("aria-label", dot.title);
+          return false;
+        }
         apiAvailable = true;
-        document.getElementById("statusDot").className = "status-dot online";
-        document.getElementById("statusDot").setAttribute("aria-label", "API conectada");
+        dot.className = "status-dot online";
+        dot.title = "API conectada";
+        dot.setAttribute("aria-label", "API conectada");
+        return true;
       } catch (e) {
         apiAvailable = false;
-        document.getElementById("statusDot").className = "status-dot";
+        dot.className = "status-dot";
+        const url = base();
+        if (location.protocol === "https:" && url.startsWith("http://")) {
+          dot.title = "Pagina HTTPS nao pode chamar API HTTP. Use o endereco https:// da API (ou rode localmente).";
+        } else {
+          dot.title = "API indisponivel em " + (url || "(URL vazia)") + ". Confira a URL e se a API esta no ar.";
+        }
+        dot.setAttribute("aria-label", dot.title);
+        return false;
       }
     }
     async function loadEmbedded() {
@@ -754,7 +788,7 @@
       if (window._salesChart) window._salesChart.destroy();
       window._salesChart = new Chart(ctx, {type:"line", data:{labels:data.map(d=>d.mes), datasets:[{label:"Vendas", data:data.map(d=>d.total), borderColor:"#173f35", backgroundColor:"rgba(119,152,139,.18)", fill:true, tension:.28, pointRadius:3}]}, options:{plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{grid:{color:"#e8e9e0"}, beginAtZero:true}}}});
     }
-    (async () => { await checkApi(); await loadEmbedded(); listarProdutos(); })();
+    (async () => { await loadEmbedded(); await checkApi(); listarProdutos(); })();
   </script>
 </body>
 </html>

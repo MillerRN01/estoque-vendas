@@ -217,11 +217,11 @@ docker run --env-file .env -p 8000:8000 estoque-vendas
 
 ### Render
 
-O arquivo `render.yaml` contém uma definição pronta para o serviço web. Configure manualmente um segredo forte antes de colocar o projeto em produção.
+O arquivo `render.yaml` contém uma definição pronta para o serviço web, incluindo a geração de `API_KEY`, `JWT_SECRET` e `ADMIN_PASS`. Depois do deploy, copie o valor de `API_KEY` no painel do Render (Environment) e informe-o na interface. O plano gratuito hiberna após inatividade (a primeira chamada pode levar alguns segundos) e o SQLite é efêmero: os dados podem ser perdidos em redeploys.
 
 ### GitHub Pages
 
-A pasta `docs/` é publicada como site estático. Para alternar da demonstração offline para dados reais, informe a URL da API no topo da página e uma API Key válida.
+A pasta `docs/` é publicada como site estático — ela **não executa o backend Python**. Para sair da demonstração offline, informe no topo da página a URL pública da API (precisa ser `https://`) e a `API_KEY`, depois clique em **Conectar**. As ações de cadastro, movimentação e venda só funcionam com esse backend acessível.
 
 ## Dados
 
